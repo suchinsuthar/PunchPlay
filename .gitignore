@@ -1,0 +1,7 @@
+# The signing key, its password and your own car picture never leave this computer
+private/
+*.p12
+*.jks
+*.keystore
+out/
+.DS_Store

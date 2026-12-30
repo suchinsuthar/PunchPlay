@@ -1,0 +1,75 @@
+# PunchPlay
+
+A home screen for the Android stereo in a petrol Tata Punch. It shows the petrol left, speed, music, weather and maps on one screen, keeps a fuel log and trip list, and reads live engine data from an OBD plug.
+
+Made for the Nippon NDROID 9PRO (1024 × 600). It should run on any landscape Android stereo from Android 8 on.
+
+![Home screen by day](docs/home-day.png)
+
+| Driving | At night |
+|---|---|
+| ![Speed dial](docs/driving-day.png) | ![Home screen at night](docs/home-night.png) |
+| **Add petrol** | **Monthly report** |
+| ![Add petrol](docs/add-full-day.png) | ![Monthly report](docs/report-day.png) |
+| **Engine, live** | **Check-up** |
+| ![Live engine values](docs/engine-day.png) | ![Engine check-up](docs/check-fault-day.png) |
+
+The figures in these pictures are made up.
+
+## What it does
+
+- **Home:** petrol gauge with km left, clock, weather with air quality, Bluetooth, map, music buttons, phone, radio, videos, petrol pumps and parking nearby. Light by day and dark at night, by itself.
+- **Driving:** a speed dial takes the place of the gauge. It turns red and beeps over your limit. Videos, costs and settings stay locked until you stop.
+- **Petrol:** type any two of litres, price and total, and the third is worked out. Full tank to full tank gives the real km per litre.
+- **Trips and monthly report:** distance, time, petrol and cost, with last month beside it.
+- **Papers:** PUC, insurance, service and tyre air, with a reminder dot.
+- **Engine:** live values, a one-minute graph and a check-up with fault codes in plain words. It only reads. It never clears a code or changes anything in the car.
+- **Backup:** every day, after each trip and after each refuel, in the folder `PunchPlay` on the stereo. The last 7 days and the first of each of 12 months are kept. A copy and tables for a spreadsheet go to a USB stick.
+- **Also:** a hello when the car starts, a break reminder after 2 hours, and "take your phone" when you switch off.
+
+## Install
+
+1. Download `PunchPlay-1.0.0.apk` from [Releases](../../releases/latest) and copy it to a USB stick.
+2. Open it on the stereo with its file manager. Android asks once to allow installs from there.
+3. PunchPlay opens the page **Get ready**. Allow each line, choose PunchPlay as the home screen, and type your odometer.
+4. For your own car picture, put a file named `car.png` with a clear background on the USB stick, then tap Settings, Car photo.
+
+### OBD plug
+
+Use an ELM327 plug with classic Bluetooth or Wi-Fi, not Bluetooth LE. Pair it in the stereo's Bluetooth settings (the PIN is mostly 1234 or 0000), then choose it under My Punch, Engine, Plug.
+
+## Updates
+
+PunchPlay looks once a day for a new version in this project's newest release and shows it under Settings, Apps and updates. You tap Update, and Android asks before it installs. A file is only used if its size and SHA-256 match the list, and if it is signed with the same key as the app you have.
+
+## Privacy
+
+Trips, petrol, papers and check-ups stay on the stereo. There is no account, no advertising and no tracking. The app talks to two places on the internet: Open-Meteo for the weather, which gets your position rounded to about 1 km, and GitHub for updates.
+
+## What has been tested
+
+The rules behind the app have 47 tests, and every screen is drawn on a computer to check that all words fit. Reading a car has so far been tested only with a pretend plug. Try new versions while parked.
+
+## Build it yourself
+
+No Android Studio and no Gradle. You need a JDK 17 or newer and two small parts of the Android SDK:
+
+```
+sdkmanager "platforms;android-36" "build-tools;35.0.0"
+./test.sh          # tests, and pictures of all screens in out/screens
+./build.sh public  # out/PunchPlay-<version>.apk
+```
+
+Your own signing key goes in `private/punchplay.p12`, with its password in `private/key-password.txt`. That folder is never uploaded. To use updates from your own account, change it in the app under Settings, Apps and updates.
+
+| Folder | What is in it |
+|---|---|
+| `app/src/main/java/app/punchplay/ui` | all screens, drawn without Android so a computer can show them too |
+| `.../obd`, `fuel`, `drive`, `data` | the car, petrol, trips, storage and backups |
+| `.../stereo` | everything that needs Android |
+
+## Thanks and licence
+
+PunchPlay is under the [MIT licence](LICENSE). Parts come from [Car Home](https://github.com/mrtanmaypandey/car-home) 1.3.0 and [Fuel Log](https://github.com/mrtanmaypandey/fuel-log) 1.3.0 by Tanmay Pandey, both MIT at that version: see [NOTICE](NOTICE). The letters are based on the Saira font under the SIL Open Font Licence.
+
+This is a private project. It has nothing to do with Tata Motors or Nippon.
