@@ -27,12 +27,12 @@ final class MyPunch {
     /** The tabs at the top. */
     void tabs(int on) {
         Ui u = s.ui;
-        s.head("My Punch", 24, 280);
+        s.head("", 24, 1);
         String[] n = {"Trips", "Petrol", "Report", "Papers", "Engine"};
         for (int i = 0; i < 5; i++) {
             int k = i;
-            float x = 1256 - (5 - i) * 146 - (4 - i) * 12;
-            u.button(n[i], x, 24, 146, 76, 30, i == on ? u.c.ink : u.c.panel, i == on ? u.c.bg : u.c.ink, () -> { if (k != on) s.swap(k == 0 ? new Trips() : k == 1 ? new Petrol() : k == 2 ? new Report(YearMonth.from(s.m.now())) : k == 3 ? new Papers() : s.engine.new Live()); });
+            float w = (Screens.WIDE - 104 - 48) / 5, x = 128 + i * (w + 12);
+            u.button(n[i], x, 24, w, 76, 30, i == on ? u.c.ink : u.c.panel, i == on ? u.c.bg : u.c.ink, () -> { if (k != on) s.swap(k == 0 ? new Trips() : k == 1 ? new Petrol() : k == 2 ? new Report(YearMonth.from(s.m.now())) : k == 3 ? new Papers() : s.engine.new Live()); });
         }
     }
 
@@ -42,24 +42,24 @@ final class MyPunch {
     private void table(String[] cols, float[] share, int n, Row rows, java.util.function.IntConsumer tap, String none) {
         Ui u = s.ui;
         float top = 246, h = Ui.H - 24 - top;
-        u.tile(24, top, 1232, n == 0 ? h : Math.min(h, HEAD + n * ROW));
-        if (n == 0) { u.words(none, 640, top + h / 2 - 60, 34, 46, false, Pen.CENTRE, u.c.soft, 900, 3); return; }
+        u.tile(24, top, Screens.WIDE, n == 0 ? h : Math.min(h, HEAD + n * ROW));
+        if (n == 0) { u.words(none, 483, top + h / 2 - 60, 34, 46, false, Pen.CENTRE, u.c.soft, 780, 3); return; }
         cells(cols, share, top, HEAD, 26, false, u.c.soft);
-        float y0 = u.list(24, top + HEAD, 1232, h - HEAD, n * ROW);
+        float y0 = u.list(24, top + HEAD, Screens.WIDE, h - HEAD, n * ROW);
         for (int i = 0; i < n; i++) {
             float y = y0 + i * ROW;
             if (!u.shows(y, ROW)) continue;
-            u.p.box(24, y, 1232, 2, 0, u.c.bg);
-            cells(rows.at(i), share, y, ROW, 30, true, u.c.ink);
+            u.p.box(24, y, Screens.WIDE, 2, 0, u.c.bg);
+            cells(rows.at(i), share, y, ROW, 28, true, u.c.ink);
             int k = i;
-            if (tap != null) u.hit(24, y, 1232, ROW, "row " + i, () -> tap.accept(k));
+            if (tap != null) u.hit(24, y, Screens.WIDE, ROW, "row " + i, () -> tap.accept(k));
         }
         u.endList();
     }
     private void cells(String[] t, float[] share, float y, float h, float size, boolean first, int colour) {
         float x = 24;
         for (int i = 0; i < t.length; i++) {
-            float w = 1232 * share[i] / 100;
+            float w = Screens.WIDE * share[i] / 100;
             if (i == 0) s.ui.line(t[i], x + 24, y, size, h, first, Pen.LEFT, colour, w - 24); else s.ui.line(t[i], x + w - 24, y, size, h, false, Pen.RIGHT, colour, w - 12);
             x += w;
         }
@@ -79,15 +79,15 @@ final class MyPunch {
             double tripKm = 0;
             for (Book.Trip t : b.trips) if (!t.start.toLocalDate().isBefore(from)) { l += litres(t); tripKm += t.km; }
             l += Math.max(0, km - tripKm) / b.average(); // The short moves that are no trip of their own.
-            float w = (1232 - 42) / 4f;
+            float w = (Screens.WIDE - 42) / 4f;
             s.figure(24, 114, w, 118, Screens.whole(km, " km"), "in the last 7 days");
             s.figure(24 + w + 14, 114, w, 118, Screens.time(min), "driving");
             s.figure(24 + 2 * (w + 14), 114, w, 118, Screens.one(l, " L"), "petrol, about");
-            s.figure(24 + 3 * (w + 14), 114, w, 118, Screens.rupees(l * price()), "petrol cost, about");
+            s.figure(24 + 3 * (w + 14), 114, w, 118, Screens.rupees(l * price()), "petrol cost");
             int n = b.trips.size();
-            table(new String[] {"Trip", "Distance", "Time", "Avg speed", "Petrol", "Cost"}, new float[] {30, 15, 15, 16, 12, 12}, n, i -> {
+            table(new String[] {"Trip", "Distance", "Time", "Petrol", "Cost"}, new float[] {38, 16, 19, 13, 14}, n, i -> {
                 Book.Trip t = b.trips.get(n - 1 - i);
-                return new String[] {Screens.moment(t.start, s.m.now()), Screens.one(t.km, " km"), Screens.time(t.minutes), Screens.whole(t.km / Math.max(1, t.minutes) * 60, " km/h"), Screens.one(litres(t), " L"), Screens.rupees(litres(t) * price())};
+                return new String[] {Screens.moment(t.start, s.m.now()), Screens.one(t.km, " km"), Screens.time(t.minutes), Screens.one(litres(t), " L"), Screens.rupees(litres(t) * price())};
             }, null, s.m.location ? "Your trips show here by themselves after the first drive" : "Allow location in Settings, Get ready, and your trips show here");
         }
     }
@@ -98,7 +98,7 @@ final class MyPunch {
             Ui u = s.ui;
             Book b = s.book();
             tabs(1);
-            float w = (1232 - 42) / 4f;
+            float w = (Screens.WIDE - 42) / 4f;
             Mileage.Stretch last = Mileage.last(b.refuels);
             double month = 0;
             YearMonth now = YearMonth.from(s.m.now());
@@ -106,14 +106,14 @@ final class MyPunch {
             s.figure(24, 114, w, 118, last == null ? "–" : Screens.one(last.kmPerLitre(), " km/L"), "last tank");
             s.figure(24 + w + 14, 114, w, 118, last == null ? "–" : "₹" + String.format(java.util.Locale.ROOT, "%.2f", price() / Mileage.average(b.refuels)), "petrol per km");
             s.figure(24 + 2 * (w + 14), 114, w, 118, Screens.rupees(month), "in " + now.getMonth().getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.ENGLISH));
-            u.button("Add petrol", 24 + 3 * (w + 14), 114, w, 118, 36, Theme.ACCENT, Theme.ON_ACCENT, MyPunch.this::addPetrol);
+            u.button("Add petrol", 24 + 3 * (w + 14), 114, w, 118, 34, Theme.ACCENT, Theme.ON_ACCENT, MyPunch.this::addPetrol);
             List<Mileage.Stretch> exact = Mileage.exact(b.refuels);
             int n = b.refuels.size();
-            table(new String[] {"Date", "Odometer", "Petrol", "Paid", "Tank full", "Mileage"}, new float[] {13, 19, 14, 15, 15, 24}, n, i -> {
+            table(new String[] {"Date", "Odometer", "Petrol", "Paid", "Mileage"}, new float[] {15, 21, 15, 17, 32}, n, i -> {
                 Refuel r = b.refuels.get(n - 1 - i);
                 String m = r.full ? "First full tank" : "Next full tank";
                 for (Mileage.Stretch x : exact) if (x.end == r) m = Screens.one(x.kmPerLitre(), " km/L");
-                return new String[] {r.when.format(Screens.SHORT), Screens.whole(r.odometer, " km"), Screens.one(r.litres, " L"), Screens.rupees(r.paid), r.full ? "Yes" : "No", m};
+                return new String[] {r.when.format(Screens.SHORT), Screens.whole(r.odometer, " km"), Screens.one(r.litres, " L"), Screens.rupees(r.paid), m};
             }, i -> s.open(new Add(b.refuels.get(n - 1 - i))), "Add your next refuel here. After two full tanks you see the real km per litre");
         }
     }
@@ -131,6 +131,7 @@ final class MyPunch {
             return b;
         }
 
+        @Override boolean side() { return false; }
         @Override void draw() {
             Ui u = s.ui;
             Theme c = u.c;
@@ -200,37 +201,37 @@ final class MyPunch {
             u.tile(470, 114, 92, 76);
             u.icon("right", 496, 132, 40, 2.8f, newer ? c.ink : c.minor);
             if (newer) u.hit(470, 114, 92, 76, "Next month", () -> month = month.plusMonths(1));
-            u.line(newer ? "The whole month" : "So far, up to " + today.format(Screens.SHORT), 588, 114, 26, 76, false, Pen.LEFT, c.soft, 420);
-            u.button("Copy to USB", 1036, 114, 220, 76, 29, c.panel, c.ink, () -> s.m.go(Do.USB));
+            u.line(newer ? "The whole month" : "Up to " + today.format(Screens.SHORT), 580, 114, 26, 76, false, Pen.LEFT, c.soft, 186);
+            u.button("Copy to USB", 772, 114, 170, 76, 27, c.panel, c.ink, () -> s.m.go(Do.USB));
             MonthReport r = new MonthReport(month, b.days, b.refuels), o = new MonthReport(before, b.days, b.refuels);
             String then = before.getMonth().getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.ENGLISH) + ": ";
             String[][] t = {{"Distance", Screens.whole(r.km, " km"), Screens.whole(o.km, " km")}, {"Driving time", Screens.time(r.minutes), Screens.time(o.minutes)},
                 {"Petrol used", Screens.one(r.litres, " L"), Screens.one(o.litres, " L")}, {"Petrol cost", Screens.rupees(r.cost), Screens.rupees(o.cost)},
                 {"Average", Screens.one(r.kmPerLitre, " km/L"), Screens.one(o.kmPerLitre, " km/L")}, {"Petrol per km", per(r), per(o)}};
             boolean had = o.km > 0;
-            float w = (690 - 14) / 2f, h = (Ui.H - 24 - 204 - 28) / 3f;
+            float w = (Screens.WIDE - 28) / 3f, h = 130;
             for (int i = 0; i < 6; i++) {
-                float x = 24 + i % 2 * (w + 14), y = 204 + i / 2 * (h + 14), y0 = y + (h - 122) / 2;
+                float x = 24 + i % 3 * (w + 14), y = 204 + i / 3 * (h + 14), y0 = y + (h - 114) / 2;
                 u.tile(x, y, w, h);
-                u.line(t[i][0], x + 22, y0, 26, 32, false, Pen.LEFT, c.soft, w - 30);
-                u.line(t[i][1], x + 22, y0 + 32, 50, 58, true, Pen.LEFT, c.ink, w - 30);
-                u.line(had ? then + t[i][2] : "Nothing yet for " + then.replace(": ", ""), x + 22, y0 + 90, 26, 32, false, Pen.LEFT, c.soft, w - 26);
+                u.line(t[i][0], x + 20, y0, 25, 30, false, Pen.LEFT, c.soft, w - 30);
+                u.line(t[i][1], x + 20, y0 + 30, 44, 52, true, Pen.LEFT, c.ink, w - 30);
+                u.line(had ? then + t[i][2] : "Nothing yet for " + then.replace(": ", ""), x + 20, y0 + 82, 24, 32, false, Pen.LEFT, c.soft, w - 24);
             }
-            float x = 728, cw = 528;
-            u.tile(x, 204, cw, Ui.H - 24 - 204);
-            u.line("Kilometres in each week", x + 20, 226, 32, 38, true, Pen.LEFT, c.ink, cw - 40);
+            float x = 24, cw = Screens.WIDE;
+            u.tile(x, 492, cw, Ui.H - 24 - 492);
+            u.line("Km in each week", x + 20, 500, 28, 36, true, Pen.LEFT, c.ink, cw - 40);
             double most = 1;
             for (double v : r.weekKm) most = Math.max(most, v);
             int days = month.lengthOfMonth(), weeks = days > 28 ? 5 : 4;
-            float base = 658, tall = 310, bw = 64, step = (cw - 40) / weeks;
+            float base = 682, tall = 106, bw = 84, step = (cw - 40) / weeks;
             u.p.box(x + 20, base, cw - 40, 2, 0, c.rim);
             for (int i = 0; i < weeks; i++) {
                 float bx = x + 20 + i * step + (step - bw) / 2, bh = (float) (r.weekKm[i] / most * tall);
                 if (bh > 0) { u.p.box(bx, base - bh, bw, bh, Math.min(6, bh / 2), Theme.ACCENT); if (bh > 8) u.p.box(bx, base - 8, bw, 8, 0, Theme.ACCENT); }
                 boolean coming = month.equals(now) && today.getDayOfMonth() < i * 7 + 1;
-                u.line(coming ? "" : Screens.group(r.weekKm[i]), bx + bw / 2, base - bh - 42, 28, 36, true, Pen.CENTRE, c.ink, step);
+                u.line(coming ? "" : Screens.group(r.weekKm[i]), bx + bw / 2, base - bh - 36, 27, 34, true, Pen.CENTRE, c.ink, step);
                 int end = Math.min(days, i * 7 + 7);
-                u.line(i * 7 + 1 == end ? String.valueOf(end) : (i * 7 + 1) + "-" + end, bx + bw / 2, base + 12, 24, 32, false, Pen.CENTRE, c.soft, step);
+                u.line(i * 7 + 1 == end ? String.valueOf(end) : (i * 7 + 1) + "-" + end, bx + bw / 2, base + 6, 24, 32, false, Pen.CENTRE, c.soft, step);
             }
         }
         private String per(MonthReport r) { double v = r.costPerKm(); return Double.isNaN(v) || Double.isInfinite(v) ? "–" : String.format(java.util.Locale.ROOT, "₹%.2f", v); }
@@ -270,23 +271,23 @@ final class MyPunch {
                 float y = 114 + i * (h + 14), m = y + h / 2;
                 double[] p = paper(i);
                 boolean hot = p != null && p[1] != 0;
-                u.tile(24, y, 1232, h);
+                u.tile(24, y, Screens.WIDE, h);
                 u.icon(PAPERS[i][0], 48, m - 30, 60, 1.8f, c.ink);
-                u.line(PAPERS[i][1], 130, m - 36, 34, 40, true, Pen.LEFT, c.ink, 410);
+                u.line(PAPERS[i][1], 118, m - 36, 33, 40, true, Pen.LEFT, c.ink, 370);
                 LocalDate d = i == 2 ? null : b.date(PAPERS[i][2]);
-                String sub = i == 3 ? "Every " + EVERY_DAYS + " days" : i == 2 ? (p == null ? "Needs your odometer and the next service" : "Due at " + Screens.whole(b.number("service", 0), " km")) : d == null ? "Not filled in" : (d.isBefore(Home.today(s.m)) ? "Ended " : "Ends ") + d.format(Screens.LONG_DAY);
-                u.line(sub, 130, m + 4, 26, 32, false, Pen.LEFT, c.soft, 480);
+                String sub = i == 3 ? "Every " + EVERY_DAYS + " days" : i == 2 ? (p == null ? "Type when the next one is due" : "Due at " + Screens.whole(b.number("service", 0), " km")) : d == null ? "Not filled in" : (d.isBefore(Home.today(s.m)) ? "Ended " : "Ends ") + d.format(Screens.LONG_DAY);
+                u.line(sub, 118, m + 4, 26, 32, false, Pen.LEFT, c.soft, p == null ? 600 : 376);
                 if (p != null) {
                     long left = Math.round(p[2]);
                     String v = i == 2 ? (left >= 0 ? Screens.group(left) + " km left" : Screens.group(-left) + " km late") : left > 1 ? left + " days left" : left == 1 ? "1 day left" : left == 0 ? "Today" : left == -1 ? "1 day late" : -left + " days late";
-                    u.line(v, 640, m - 33, 32, 38, true, Pen.LEFT, hot ? c.alert : c.ink, 380);
-                    u.p.box(640, m + 17, 384, 14, 4, c.track);
-                    float w = (float) (384 * Math.max(0, Math.min(1, p[0])));
-                    if (w > 0) u.p.box(640, m + 17, w, 14, 4, hot ? Theme.ACCENT : c.ink);
+                    u.line(v, 500, m - 33, 30, 38, true, Pen.LEFT, hot ? c.alert : c.ink, 240);
+                    u.p.box(500, m + 17, 226, 14, 4, c.track);
+                    float w = (float) (226 * Math.max(0, Math.min(1, p[0])));
+                    if (w > 0) u.p.box(500, m + 17, w, 14, 4, hot ? Theme.ACCENT : c.ink);
                 }
                 int k = i;
                 String act = p == null ? "Fill in" : i == 2 ? "Done" : i == 3 ? "Checked" : "Renewed";
-                u.button(PAPERS[i][1] + " " + act, act, 1046, m - 44, 190, 88, 29, hot ? Theme.ACCENT : c.bg, hot ? Theme.ON_ACCENT : c.ink, () -> fill(k));
+                u.button(PAPERS[i][1] + " " + act, act, 750, m - 44, 178, 88, 29, hot ? Theme.ACCENT : c.bg, hot ? Theme.ON_ACCENT : c.ink, () -> fill(k));
             }
         }
     }

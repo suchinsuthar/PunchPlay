@@ -10,6 +10,7 @@ import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
 import android.content.pm.Signature;
 import android.os.Build;
+import app.punchplay.data.Good;
 import app.punchplay.data.Updates;
 import java.io.File;
 import java.io.FileInputStream;
@@ -34,8 +35,20 @@ final class Updater {
     static int number(Context c, String pkg) { try { return c.getPackageManager().getPackageInfo(pkg, 0).versionCode; } catch (PackageManager.NameNotFoundException e) { return 0; } }
     static String version(Context c, String pkg) { try { return c.getPackageManager().getPackageInfo(pkg, 0).versionName; } catch (PackageManager.NameNotFoundException e) { return null; } }
 
-    /** Not for the main thread. */
-    static void install(Context c, Updates.App a, IntConsumer percent) throws IOException {
+    /** The newest release of a recommended app, as its maker's project on GitHub lists it. Not for the main thread. */
+    static Updates.App newest(Good g) throws IOException {
+        try {
+            org.json.JSONArray files = new org.json.JSONObject(WeatherFetch.get(g.latest(), 2000000)).getJSONArray("assets");
+            for (int i = 0; i < files.length(); i++) {
+                org.json.JSONObject f = files.getJSONObject(i);
+                if (g.isFile(f.getString("name"))) return g.release(f.getString("browser_download_url"), f.getLong("size"), f.optString("digest"));
+            }
+        } catch (org.json.JSONException e) { throw new IOException(e); }
+        throw new IOException("No file for Android in the newest release");
+    }
+
+    /** signer: the SHA-256 of the maker's certificate, or null for our own apps. Not for the main thread. */
+    static void install(Context c, Updates.App a, String signer, IntConsumer percent) throws IOException {
         File f = new File(c.getCacheDir(), "new.apk");
         try {
             HttpURLConnection h = (HttpURLConnection) new URL(a.url).openConnection();
@@ -43,7 +56,7 @@ final class Updater {
             h.setReadTimeout(20000);
             h.setRequestProperty("User-Agent", "PunchPlay");
             try (InputStream in = h.getInputStream(); OutputStream out = new FileOutputStream(f)) { Updates.copyExactly(in, out, a.size, a.sha256, percent); } finally { h.disconnect(); }
-            if (!ours(c, f, a.id)) throw new IOException("Signed by someone else");
+            if (signer == null ? !ours(c, f, a.id) : !by(c, f, a.id, signer)) throw new IOException("Signed by someone else");
             PackageInstaller p = c.getPackageManager().getPackageInstaller();
             for (PackageInstaller.SessionInfo old : p.getMySessions()) try { p.abandonSession(old.getSessionId()); } catch (RuntimeException e) { /* Already gone. */ }
             PackageInstaller.SessionParams how = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
@@ -58,6 +71,15 @@ final class Updater {
                 s.commit(PendingIntent.getBroadcast(c, 0, new Intent(c, Answer.class).setAction("installed"), flags).getIntentSender());
             }
         } finally { f.delete(); }
+    }
+
+    /** Signed with exactly this one certificate. */
+    @SuppressWarnings("deprecation")
+    @SuppressLint("PackageManagerGetSignatures")
+    private static boolean by(Context c, File f, String pkg, String signer) {
+        PackageInfo there = c.getPackageManager().getPackageArchiveInfo(f.getPath(), PackageManager.GET_SIGNATURES);
+        if (there == null || !pkg.equals(there.packageName) || there.signatures == null || there.signatures.length != 1) return false;
+        try { return String.format(java.util.Locale.ROOT, "%064x", new java.math.BigInteger(1, java.security.MessageDigest.getInstance("SHA-256").digest(there.signatures[0].toByteArray()))).equals(signer); } catch (java.security.NoSuchAlgorithmException e) { return false; }
     }
 
     @SuppressWarnings("deprecation")
@@ -84,6 +106,7 @@ final class Updater {
             if (s == PackageInstaller.STATUS_PENDING_USER_ACTION) { Intent ask = i.getParcelableExtra(Intent.EXTRA_INTENT); if (ask != null) l.show(ask.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), "Android didn't open its installer"); return; }
             if (s == PackageInstaller.STATUS_SUCCESS) l.say("Installed");
             else if (s == PackageInstaller.STATUS_FAILURE_STORAGE) l.say("Not enough free space on the stereo");
+            else if (s == PackageInstaller.STATUS_FAILURE_INCOMPATIBLE) l.say("This app doesn't run on this stereo");
             else if (s != PackageInstaller.STATUS_FAILURE_ABORTED) l.say("Android didn't install it. Try again, or use a USB stick");
             l.countUpdates();
         }

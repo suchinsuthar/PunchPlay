@@ -68,16 +68,24 @@ public final class Pictures {
         both("plug-waiting", m -> { m.plug = Model.CONNECTING; m.plugName = "OBDII"; m.plugNote = "Is it in its socket? Trying again"; }, "My Punch", "Engine", "Plug");
         both("plug-choose", m -> { m.paired.add(new String[] {"00:1D:A5:68:98:8B", "OBDII"}); m.paired.add(new String[] {"5C:02:72:11:22:33", "My phone"}); }, "My Punch", "Engine", "Plug");
         both("settings", m -> {}, "Settings");
+        both("settings-2", m -> {}, "Settings", "scroll 580");
+        both("settings-3", m -> {}, "Settings", "scroll 580", "scroll 580");
         both("settings-end", m -> {}, "Settings", "scroll 580", "scroll 580", "scroll 580");
-        both("settings-middle", m -> {}, "Settings", "scroll 580");
         both("ready", m -> { m.home = m.music = false; m.book.odometer = Double.NaN; }, "Settings", "Get ready");
+        both("good-apps", m -> m.getting.put("com.metrolist.music", 46), "Settings", "Good apps");
+        both("auto", m -> {}, "Settings", "Android Auto");
+        both("auto-none", m -> { m.auto = null; m.have.clear(); }, "Settings", "Android Auto");
+        both("home-no-auto", m -> m.auto = null);
+        both("home-auto-live", m -> m.autoLive = true);
         both("name", m -> {}, "Settings", "Your name");
-        both("pin", m -> {}, "Settings", "scroll 580", "Lock My Punch", "2", "5", "8");
+        both("pin", m -> {}, "Settings", "scroll 580", "scroll 300", "Lock My Punch", "2", "5", "8");
         both("odometer", m -> {}, "Settings", "Odometer");
         both("backup", m -> {}, "Settings", "scroll 580", "scroll 580", "scroll 580", "Backup");
-        both("updates-none", m -> m.updateNote = "No internet. Turn on the hotspot of your phone and try again", "Settings", "scroll 580", "scroll 580", "scroll 580", "Apps and updates");
-        both("updates", m -> { for (int i = 0; i < 3; i++) { Model.Update u = new Model.Update(); u.name = new String[] {"PunchPlay", "Punch Notes", "Punch Radio"}[i]; u.version = "1.1.0"; u.now = i == 2 ? null : i == 0 ? "1.0.0" : "1.1.0"; u.newer = i == 0; u.percent = i == 2 ? 46 : -1; m.updates.add(u); } }, "Settings", "scroll 580", "scroll 580", "scroll 580", "Apps and updates");
-        both("app-for-radio", m -> {}, "Settings", "scroll 580", "scroll 300", "Radio button");
+        both("backup-none", m -> { m.backups = new ArrayList<>(); m.backedUp = null; }, "Settings", "scroll 580", "scroll 580", "scroll 580", "Backup");
+        both("updates-none", m -> m.updateNote = "No internet. Turn on the hotspot of your phone and try again", "Settings", "scroll 580", "scroll 580", "scroll 580", "PunchPlay updates");
+        both("updates", m -> { for (int i = 0; i < 3; i++) { Model.Update u = new Model.Update(); u.name = new String[] {"PunchPlay", "Punch Notes", "Punch Radio"}[i]; u.version = "1.2.0"; u.now = i == 2 ? null : i == 0 ? "1.1.0" : "1.2.0"; u.newer = i == 0; u.percent = i == 2 ? 46 : -1; m.updates.add(u); } }, "Settings", "scroll 580", "scroll 580", "scroll 580", "PunchPlay updates");
+        both("app-for-radio", m -> {}, "Settings", "scroll 580", "scroll 580", "Radio button");
+        both("apps-driving", m -> { m.driving = true; m.kmh = 40; }, "Apps");
         for (int i = 0; i < 3; i++) { Pretend m = new Pretend(); m.time = LocalDateTime.of(2026, 12, 30, 18, 48); m.driving = i == 1; m.kmh = i == 1 ? 64 : 0; Screens s = new Screens(m); if (i == 0) s.welcome(); else if (i == 1) s.takeBreak(2); else s.takePhone(); shot(new String[] {"welcome", "break", "take-phone"}[i], m, s); }
         both("said", m -> m.say("Saved: 16.3 km per litre"));
         if (!bad.isEmpty()) { for (String b : bad) System.out.println("Does not fit, " + b); System.exit(1); }

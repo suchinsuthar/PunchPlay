@@ -26,8 +26,9 @@ final class Finder {
         {}, {}, {"com.google.android.youtube", "org.schabi.newpipe", "org.videolan.vlc"},
         {"com.spotify.music", "com.google.android.apps.youtube.music", "com.jio.media.jiobeats", "com.gaana", "com.metrolist.music", "org.oxycblt.auxio"},
         {"com.google.android.apps.maps", "com.google.android.apps.mapslite", "com.waze", "com.mmi.maps", "app.organicmaps", "net.osmand", "net.osmand.plus"},
+        {"com.andrerinas.headunitrevived"},
     };
-    private static final Pattern[] LIKE = {Pattern.compile("btphone|bt_phone|btdial|dialer|\\.phone|bluetooth|\\.bt(\\.|$)"), Pattern.compile("radio|\\.fm(\\.|$)"), Pattern.compile("video"), Pattern.compile("music"), Pattern.compile("maps|navi")};
+    private static final Pattern[] LIKE = {Pattern.compile("btphone|bt_phone|btdial|dialer|\\.phone|bluetooth|\\.bt(\\.|$)"), Pattern.compile("radio|\\.fm(\\.|$)"), Pattern.compile("video"), Pattern.compile("music"), Pattern.compile("maps|navi"), Pattern.compile("zlink|z_link|tlink|t_link|autokit|easyconn|carlink|zjinnova|phonemirror|androidauto|carplay|carbit|speedplay|headunit")};
     private static final Pattern BLUETOOTH = Pattern.compile("bluetooth|\\.bt\\.|btmusic|btset"), BT_PHONE = Pattern.compile("btphone|bt_phone");
     private final Context c;
     final Map<String, Bitmap> icons = new ConcurrentHashMap<>();
@@ -75,6 +76,8 @@ final class Finder {
         for (ResolveInfo r : all) if (p.matcher((r.activityInfo.packageName + "." + r.activityInfo.name).toLowerCase(Locale.ROOT)).find()) return id(r);
         return null;
     }
+    java.util.Set<String> packages() { java.util.Set<String> s = new java.util.HashSet<>(); for (ResolveInfo r : all()) s.add(r.activityInfo.packageName); return s; }
+    Intent launch(String pkg) { for (ResolveInfo r : all()) if (r.activityInfo.packageName.equals(pkg)) return intent(id(r)); return null; }
     String bluetooth() { List<ResolveInfo> all = all(); String b = like(BLUETOOTH, all); return b != null ? b : like(BT_PHONE, all); }
 
     Intent search(String what, String chosenMap) {

@@ -11,6 +11,8 @@ Made for the Nippon NDROID 9PRO (1024 × 600). It should run on any landscape An
 | ![Speed dial](docs/driving-day.png) | ![Home screen at night](docs/home-night.png) |
 | **Add petrol** | **Monthly report** |
 | ![Add petrol](docs/add-full-day.png) | ![Monthly report](docs/report-day.png) |
+| **Settings, with music always beside them** | **Good apps, one tap to install** |
+| ![Settings](docs/settings-day.png) | ![Recommended apps](docs/good-apps-day.png) |
 | **Engine, live** | **Check-up** |
 | ![Live engine values](docs/engine-day.png) | ![Engine check-up](docs/check-fault-day.png) |
 
@@ -20,6 +22,9 @@ The figures in these pictures are made up.
 
 - **Home:** petrol gauge with km left, clock, weather with air quality, Bluetooth, map, music buttons, phone, radio, videos, petrol pumps and parking nearby. Light by day and dark at night, by itself.
 - **Driving:** a speed dial takes the place of the gauge. It turns red and beeps over your limit. Videos, costs and settings stay locked until you stop.
+- **Always beside every page:** music buttons, mute, map, phone, radio and videos. Only the pages for typing use the whole screen.
+- **Android Auto:** a button under Map opens [Open Headunit](https://github.com/andreknieriem/open-headunit) or an app your stereo already has, such as T-Link or ZLink. PunchPlay can install Open Headunit for you.
+- **Good apps:** NewPipe, Metrolist, Auxio and Open Headunit with one tap, from their makers' own GitHub releases. A file is only installed if its SHA-256 and its maker's signature are right.
 - **Petrol:** type any two of litres, price and total, and the third is worked out. Full tank to full tank gives the real km per litre.
 - **Trips and monthly report:** distance, time, petrol and cost, with last month beside it.
 - **Papers:** PUC, insurance, service and tyre air, with a reminder dot.
@@ -29,7 +34,7 @@ The figures in these pictures are made up.
 
 ## Install
 
-1. Download `PunchPlay-1.0.0.apk` from [Releases](../../releases/latest) and copy it to a USB stick.
+1. Download the newest `PunchPlay` APK from [Releases](../../releases/latest) and copy it to a USB stick.
 2. Open it on the stereo with its file manager. Android asks once to allow installs from there.
 3. PunchPlay opens the page **Get ready**. Allow each line, choose PunchPlay as the home screen, and type your odometer.
 4. For your own car picture, put a file named `car.png` with a clear background on the USB stick, then tap Settings, Car photo.
@@ -44,11 +49,11 @@ PunchPlay looks once a day for a new version in this project's newest release an
 
 ## Privacy
 
-Trips, petrol, papers and check-ups stay on the stereo. There is no account, no advertising and no tracking. The app talks to two places on the internet: Open-Meteo for the weather, which gets your position rounded to about 1 km, and GitHub for updates.
+Trips, petrol, papers and check-ups stay on the stereo. There is no account, no advertising and no tracking. The app talks to two places on the internet: Open-Meteo for the weather, which gets your position rounded to about 1 km, and GitHub for updates and for the apps you choose to install.
 
 ## What has been tested
 
-The rules behind the app have 47 tests, and every screen is drawn on a computer to check that all words fit. Reading a car has so far been tested only with a pretend plug. Try new versions while parked.
+The rules behind the app have 49 tests, and every screen is drawn on a computer to check that all words fit. Reading a car has so far been tested only with a pretend plug. Try new versions while parked.
 
 ## Build it yourself
 
@@ -70,6 +75,6 @@ Your own signing key goes in `private/punchplay.p12`, with its password in `priv
 
 ## Thanks and licence
 
-PunchPlay is under the [MIT licence](LICENSE). Parts come from [Car Home](https://github.com/mrtanmaypandey/car-home) 1.3.0 and [Fuel Log](https://github.com/mrtanmaypandey/fuel-log) 1.3.0 by Tanmay Pandey, both MIT at that version: see [NOTICE](NOTICE). The letters are based on the Saira font under the SIL Open Font Licence.
+PunchPlay is under the [MIT licence](LICENSE). Parts come from [Car Home](https://github.com/mrtanmaypandey/car-home) 1.3.0 and [Fuel Log](https://github.com/mrtanmaypandey/fuel-log) 1.3.0 by Tanmay Pandey, both MIT at that version: see [NOTICE](NOTICE). The recommended apps are separate projects under their own licences. None of their code is in PunchPlay. The letters are based on the Saira font under the SIL Open Font Licence.
 
 This is a private project. It has nothing to do with Tata Motors or Nippon.

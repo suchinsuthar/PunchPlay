@@ -11,24 +11,26 @@ import java.util.function.ToDoubleFunction;
 
 /** What the OBD plug tells: live values, a check-up, and the plug itself. */
 final class Engine {
-    private static final float DX = 268, DY = 358, SIZE = 488, K = SIZE / 560;
+    private static final float DX = 234, DY = 336, SIZE = 420, K = SIZE / 560;
     private static final String[] RPM = {"0", "1", "2", "3", "4", "5", "6", "7"};
     private final Screens s;
     Engine(Screens s) { this.s = s; }
 
-    private void mid(String t, float y, float size, float height, boolean bold, int colour) { s.ui.line(t, DX, DY - 244 + y * K, size * K, height * K, bold, Pen.CENTRE, colour, 400 * K); }
+    private void mid(String t, float y, float size, float height, boolean bold, int colour) { s.ui.line(t, DX, DY - SIZE / 2 + y * K, size * K, height * K, bold, Pen.CENTRE, colour, 400 * K); }
 
-    /** The three views under the dial. */
+    /** The part right of the dial. */
+    private static final float RX = 458, RW = 484, HALF = (RW - 14) / 2;
+
+    /** The views under the dial. */
     private void views(int on) {
         s.mine.tabs(4);
-        String[] n = {"Live", "Check-up", "Plug"};
-        for (int i = 0; i < 3; i++) {
+        String[] n = {"Live", "Check-up", "Plug", "All values"};
+        for (int i = 0; i < 4; i++) {
             int k = i;
-            float w = (488 - 24) / 3f;
-            s.ui.button(n[i], 24 + i * (w + 12), 618, w, 108, 30, i == on ? s.ui.c.ink : s.ui.c.panel, i == on ? s.ui.c.bg : s.ui.c.ink, () -> { if (k != on) s.swap(k == 0 ? new Live() : k == 1 ? new Check() : new Plug()); });
+            s.ui.button(n[i], 24 + i % 2 * 217, 574 + i / 2 * 83, 203, 69, 28, i == on ? s.ui.c.ink : s.ui.c.panel, i == on ? s.ui.c.bg : s.ui.c.ink, () -> { if (k == 3) s.open(new All()); else if (k != on) s.swap(k == 0 ? new Live() : k == 1 ? new Check() : new Plug()); });
         }
     }
-    private void dialButton(String t, Runnable go) { s.ui.button(t, DX - 120 * K, DY - 244 + 420 * K, 240 * K, 84 * K, 32 * K, s.ui.c.ink, s.ui.c.face, go); }
+    private void dialButton(String t, Runnable go) { s.ui.button(t, DX - 120 * K, DY - SIZE / 2 + 420 * K, 240 * K, 84 * K, 32 * K, s.ui.c.ink, s.ui.c.face, go); }
 
     static String value(Pid p, double v) {
         if (Double.isNaN(v)) return "–";
@@ -68,18 +70,17 @@ final class Engine {
             mid(Double.isNaN(rpm) ? "–" : Screens.group(Math.round(rpm / 10) * 10), 196, 130, 150, true, c.ink);
             mid("rpm", 334, 34, 40, false, c.soft);
             mid("× 1000", 450, 28, 32, false, c.soft);
-            float w = (724 - 28) / 3f;
             for (int i = 0; i < 6; i++) {
                 Tile t = TILES[i];
                 int k = i;
                 boolean on = i == chosen;
-                float x = 532 + i % 3 * (w + 14), y = 114 + i / 3 * 157;
+                float x = RX + i % 2 * (HALF + 14), y = 114 + i / 2 * 126;
                 double v = car == null ? Double.NaN : t.now.applyAsDouble(car);
-                u.p.box(x, y, w, 143, 12, on ? c.ink : c.panel);
-                u.line(t.name, x + 20, y + 24, 26, 32, false, Pen.LEFT, on ? (c.night ? 0xFF4A4239 : 0xFFCDD3D8) : c.soft, w - 26);
-                float vw = u.line(Double.isNaN(v) ? "–" : String.format(Locale.ROOT, "%." + t.digits + "f", v), x + 20, y + 56, 54, 62, true, Pen.LEFT, on ? c.bg : c.ink, w - 70);
-                u.line(t.unit, x + 26 + vw, y + 62, 28, 62, false, Pen.LEFT, on ? c.bg : c.ink, 60);
-                u.hit(x, y, w, 143, t.name, () -> chosen = k);
+                u.p.box(x, y, HALF, 112, 12, on ? c.ink : c.panel);
+                u.line(t.name, x + 18, y + 12, 25, 32, false, Pen.LEFT, on ? (c.night ? 0xFF4A4239 : 0xFFCDD3D8) : c.soft, HALF - 26);
+                float vw = u.line(Double.isNaN(v) ? "–" : String.format(Locale.ROOT, "%." + t.digits + "f", v), x + 18, y + 44, 48, 56, true, Pen.LEFT, on ? c.bg : c.ink, HALF - 70);
+                u.line(t.unit, x + 24 + vw, y + 48, 27, 56, false, Pen.LEFT, on ? c.bg : c.ink, 60);
+                u.hit(x, y, HALF, 112, t.name, () -> chosen = k);
             }
             graph(car, TILES[chosen]);
         }
@@ -87,27 +88,26 @@ final class Engine {
         private void graph(Car car, Tile t) {
             Ui u = s.ui;
             Theme c = u.c;
-            float top = 428;
-            u.tile(532, top, 724, Ui.H - 24 - top);
+            float top = 492;
+            u.tile(RX, top, RW, Ui.H - 24 - top);
             if (car == null) {
                 boolean none = s.m.plug == Model.NO_PLUG;
-                u.line(none ? "No OBD plug yet" : "Waiting for the car", 556, top + 30, 40, 50, true, Pen.LEFT, c.ink, 660);
-                u.words(none ? "Put an ELM327 plug in the socket under the steering wheel, then choose it here" : s.m.plugNote, 556, top + 88, 28, 38, false, Pen.LEFT, c.soft, 660, 2);
-                if (none) u.button("Choose the plug", 556, top + 196, 300, 78, 29, Theme.ACCENT, Theme.ON_ACCENT, () -> s.swap(new Plug()));
+                u.line(none ? "No OBD plug yet" : "Waiting for the car", RX + 22, top + 14, 34, 42, true, Pen.LEFT, c.ink, RW - 40);
+                u.words(none ? "Put an ELM327 plug in the socket under the steering wheel, then choose it here" : s.m.plugNote, RX + 22, top + 60, 26, 34, false, Pen.LEFT, c.soft, RW - 40, 2);
+                if (none) u.button("Choose the plug", RX + 22, top + 144, 280, 72, 28, Theme.ACCENT, Theme.ON_ACCENT, () -> s.swap(new Plug()));
                 return;
             }
-            u.button("All values", 1060, top + 16, 176, 66, 27, c.bg, c.ink, () -> s.open(new All()));
-            u.line(t.name + ", last minute", 556, top + 16, 30, 36, true, Pen.LEFT, c.ink, 480);
-            u.line(t.help, 556, top + 52, 26, 32, false, Pen.LEFT, c.soft, 500);
+            u.line(t.name + ", last minute", RX + 22, top + 12, 28, 34, true, Pen.LEFT, c.ink, RW - 40);
+            u.line(t.help, RX + 22, top + 46, 24, 30, false, Pen.LEFT, c.soft, RW - 36);
             List<double[]> pts = t.graph != null ? car.lastMinute(t.graph) : used(car);
             double lo = t.lo, hi = t.hi;
             for (double[] p : pts) { hi = Math.max(hi, Math.ceil(p[1] / 5) * 5); lo = Math.min(lo, Math.floor(p[1] / 5) * 5); }
-            float x0 = 636, x1 = 1228, y0 = top + 112, y1 = top + 258;
+            float x0 = RX + 84, x1 = RX + RW - 26, y0 = top + 98, y1 = top + 212;
             for (int i = 0; i < 3; i++) {
                 float y = y0 + (y1 - y0) * i / 2;
                 u.p.box(x0, y - 1, x1 - x0, 2, 0, c.bg);
                 double v = hi - (hi - lo) * i / 2;
-                u.line(v == Math.rint(v) ? String.valueOf((long) v) : String.format(Locale.ROOT, "%.1f", v), x0 - 14, y - 16, 26, 32, false, Pen.RIGHT, c.soft, 80);
+                u.line(v == Math.rint(v) ? String.valueOf((long) v) : String.format(Locale.ROOT, "%.1f", v), x0 - 12, y - 16, 24, 32, false, Pen.RIGHT, c.soft, 66);
             }
             if (pts.size() < 2) return;
             float[] f = new float[pts.size() * 2];
@@ -136,24 +136,24 @@ final class Engine {
             Ui u = s.ui;
             Theme c = u.c;
             s.head("All values", 24, 400);
-            u.line("Only what your car really reports", 1256, 24, 27, 76, false, Pen.RIGHT, c.soft, 600);
+            u.line("Only what your car reports", Screens.END - 6, 24, 27, 76, false, Pen.RIGHT, c.soft, 420);
             Car car = s.m.car;
-            u.tile(24, 114, 1232, 612);
-            float[] at = {48, 24 + 1232 * .6f - 24, 24 + 1232 * .8f - 24, 1232};
-            String[] h = {"Value", "Now", "Lowest since start", "Highest since start"};
+            u.tile(24, 114, Screens.WIDE, 612);
+            float[] at = {48, 640, 780, Screens.END - 24};
+            String[] h = {"Value", "Now", "Lowest", "Highest"};
             for (int i = 0; i < 4; i++) u.line(h[i], at[i], 114, 26, 56, false, i == 0 ? Pen.LEFT : Pen.RIGHT, c.soft, 420);
-            if (car == null) { u.line("The car isn't answering", 640, 380, 34, 44, false, Pen.CENTRE, c.soft, 900); return; }
+            if (car == null) { u.line("The car isn't answering", 483, 380, 34, 44, false, Pen.CENTRE, c.soft, 900); return; }
             List<Pid> l = new ArrayList<>(car.gives());
-            float y0 = u.list(24, 170, 1232, 556, l.size() * 68);
+            float y0 = u.list(24, 170, Screens.WIDE, 556, l.size() * 68);
             for (int i = 0; i < l.size(); i++) {
                 Pid p = l.get(i);
                 float y = y0 + i * 68;
                 if (!u.shows(y, 68)) continue;
-                u.p.box(24, y, 1232, 2, 0, c.bg);
-                u.line(p.label, at[0], y, 30, 68, true, Pen.LEFT, c.ink, 500);
-                u.line(value(p, car.now(p)), at[1], y, 30, 68, false, Pen.RIGHT, c.ink, 240);
-                u.line(value(p, car.low(p)), at[2], y, 30, 68, false, Pen.RIGHT, c.ink, 230);
-                u.line(value(p, car.high(p)), at[3], y, 30, 68, false, Pen.RIGHT, c.ink, 230);
+                u.p.box(24, y, Screens.WIDE, 2, 0, c.bg);
+                u.line(p.label, at[0], y, 29, 68, true, Pen.LEFT, c.ink, 460);
+                u.line(value(p, car.now(p)), at[1], y, 28, 68, false, Pen.RIGHT, c.ink, 150);
+                u.line(value(p, car.low(p)), at[2], y, 28, 68, false, Pen.RIGHT, c.ink, 130);
+                u.line(value(p, car.high(p)), at[3], y, 28, 68, false, Pen.RIGHT, c.ink, 130);
             }
             u.endList();
         }
@@ -179,26 +179,26 @@ final class Engine {
             }
             dialButton(s.m.checking ? "Checking" : h == null ? "Check now" : "Check again", () -> { if (s.m.car == null) s.m.say("Switch the ignition on and wait for the plug"); else if (!s.m.checking) s.m.go(Do.CHECK); });
             List<Health.Line> l = h == null ? new ArrayList<>() : h.lines;
-            // What to do is never cut short: a long one gets a second or third line.
+            // What to do is never cut short: a long one gets more lines.
             float[] tall = new float[l.size()];
-            float all = 0;
-            for (int i = 0; i < l.size(); i++) all += (tall[i] = 80 + 32 * u.count(l.get(i).text, 26, false, 606)) + 14;
-            float y = u.list(532, 114, 724, 502, Math.max(0, all - 14));
+            float all = 0, room = RW - 118;
+            for (int i = 0; i < l.size(); i++) all += (tall[i] = 32 + 36 * u.count(l.get(i).title, 30, true, room) + 32 * u.count(l.get(i).text, 26, false, room)) + 14;
+            float y = u.list(RX, 114, RW, 512, Math.max(0, all - 14));
             for (int i = 0; i < l.size(); i++) {
                 Health.Line x = l.get(i);
                 boolean good = x.level == Health.GOOD;
                 float th = tall[i];
-                u.tile(532, y, 724, th);
-                u.p.circle(584, y + th / 2, 30, good ? c.ink : x.level == Health.STOP ? c.alert : Theme.ACCENT);
-                u.icon(good ? "tick" : "warn", 566, y + th / 2 - 18, 36, 2.6f, good ? c.bg : Theme.ON_ACCENT);
-                u.line(x.title, 634, y + 20, 32, 38, true, Pen.LEFT, c.ink, 610);
-                u.words(x.text, 634, y + 60, 26, 32, false, Pen.LEFT, c.soft, 606, 9);
+                u.tile(RX, y, RW, th);
+                u.p.circle(RX + 50, y + th / 2, 28, good ? c.ink : x.level == Health.STOP ? c.alert : Theme.ACCENT);
+                u.icon(good ? "tick" : "warn", RX + 33, y + th / 2 - 17, 34, 2.6f, good ? c.bg : Theme.ON_ACCENT);
+                int k = u.words(x.title, RX + 98, y + 14, 30, 36, true, Pen.LEFT, c.ink, room, 9);
+                u.words(x.text, RX + 98, y + 14 + 36 * k + 3, 26, 32, false, Pen.LEFT, c.soft, room, 9);
                 y += th + 14;
             }
             u.endList();
-            if (h == null) { u.tile(532, 114, 724, 502); u.words("The check-up reads fault codes, the battery, the engine temperature and the pollution self-tests. It never changes or clears anything in the car.", 894, 270, 32, 44, false, Pen.CENTRE, c.soft, 620, 5); }
-            u.button("Older check-ups", 532, 630, 355, 96, 29, c.panel, c.ink, () -> s.open(new Older()));
-            u.button("Copy to USB", 901, 630, 355, 96, 29, c.panel, c.ink, () -> s.m.go(Do.USB));
+            if (h == null) { u.tile(RX, 114, RW, 512); u.words("The check-up reads fault codes, the battery, the engine temperature and the pollution self-tests. It never changes or clears anything in the car.", RX + RW / 2, 240, 30, 42, false, Pen.CENTRE, c.soft, RW - 60, 7); }
+            u.button("Older check-ups", RX, 640, HALF, 86, 27, c.panel, c.ink, () -> s.open(new Older()));
+            u.button("Copy to USB", RX + HALF + 14, 640, HALF, 86, 27, c.panel, c.ink, () -> s.m.go(Do.USB));
         }
     }
 
@@ -208,16 +208,16 @@ final class Engine {
             Theme c = u.c;
             s.head("Older check-ups", 24, 700);
             List<java.time.LocalDateTime> l = new ArrayList<>(s.book().checkups.descendingKeySet());
-            float y0 = u.list(24, 114, 1232, 612, l.size() * 100);
+            float y0 = u.list(24, 114, Screens.WIDE, 612, l.size() * 100);
             for (int i = 0; i < l.size(); i++) {
                 float y = y0 + i * 100;
                 if (!u.shows(y, 90)) continue;
-                u.tile(24, y, 1232, 88);
-                u.line(Screens.moment(l.get(i), s.m.now()), 48, y, 30, 88, true, Pen.LEFT, c.ink, 420);
-                u.outside(s.book().checkups.get(l.get(i)), 480, y, 28, 88, false, Pen.LEFT, c.soft, 750);
+                u.tile(24, y, Screens.WIDE, 88);
+                u.line(Screens.moment(l.get(i), s.m.now()), 48, y, 29, 88, true, Pen.LEFT, c.ink, 300);
+                u.outside(s.book().checkups.get(l.get(i)), 360, y, 27, 88, false, Pen.LEFT, c.soft, 566);
             }
             u.endList();
-            if (l.isEmpty()) u.line("Nothing yet. Each check-up is kept here", 640, 360, 34, 44, false, Pen.CENTRE, c.soft, 900);
+            if (l.isEmpty()) u.line("Nothing yet. Each check-up is kept here", 483, 360, 34, 44, false, Pen.CENTRE, c.soft, 900);
         }
     }
 
@@ -242,17 +242,19 @@ final class Engine {
             Model m = s.m;
             String[][] t = {{"Connection", m.plugName, m.plug >= Model.PLUG_ONLY ? "1" : "0"}, {"Plug", m.plug >= Model.PLUG_ONLY ? "It answers as an ELM327" : m.plugNote, m.plug >= Model.PLUG_ONLY ? "1" : "0"},
                 {"Car", m.plug == Model.READY ? "The ignition is on and the engine answers" : "Switch the ignition on", m.plug == Model.READY ? "1" : "0"}, {"Connect by itself", "At every start, and again if it drops", "1"}};
-            float h = (612 - 3 * 14) / 4f;
+            float h = (612 - 3 * 14) / 4f, room = RW - 100;
             Ui u = s.ui;
             for (int i = 0; i < 4; i++) {
                 float y = 114 + i * (h + 14), c = y + h / 2;
                 boolean ok = t[i][2].equals("1");
-                u.tile(532, y, 724, h);
-                u.p.circle(580, c, 26, ok ? u.c.ink : u.c.track);
-                if (ok) u.icon("tick", 564, c - 16, 32, 2.8f, u.c.bg);
-                u.line(t[i][0], 626, c - 35, 32, 38, true, Pen.LEFT, u.c.ink, 420);
-                u.outside(t[i][1], 626, c + 3, 26, 32, false, Pen.LEFT, u.c.soft, i == 0 ? 420 : 610);
-                if (i == 0) u.button("Change plug", "Change", 1070, c - 40, 170, 80, 29, u.c.bg, u.c.ink, () -> { choose = true; s.m.go(Do.LIST_PAIRED); });
+                u.tile(RX, y, RW, h);
+                u.p.circle(RX + 42, c, 26, ok ? u.c.ink : u.c.track);
+                if (ok) u.icon("tick", RX + 26, c - 16, 32, 2.8f, u.c.bg);
+                int lines = u.count(t[i][1], 26, false, room);
+                float y0 = c - (40 + 32 * lines) / 2f;
+                u.line(t[i][0], RX + 84, y0, 31, 38, true, Pen.LEFT, u.c.ink, i == 0 ? 220 : room);
+                if (i == 0) u.outside(t[i][1], RX + 84, y0 + 40, 26, 32, false, Pen.LEFT, u.c.soft, 230); else u.words(t[i][1], RX + 84, y0 + 40, 26, 32, false, Pen.LEFT, u.c.soft, room, 3);
+                if (i == 0) u.button("Change plug", "Change", RX + RW - 154, c - 38, 138, 76, 27, u.c.bg, u.c.ink, () -> { choose = true; s.m.go(Do.LIST_PAIRED); });
             }
         }
 
@@ -262,17 +264,18 @@ final class Engine {
             List<String[]> l = new ArrayList<>(s.m.paired);
             l.add(new String[] {"wifi", "Wi-Fi plug", "First join the plug's Wi-Fi in Android's settings"});
             if (s.m.plug != Model.NO_PLUG) l.add(new String[] {"", "No plug", "Speed and trips then come from GPS"});
-            u.line("Choose your OBD plug", 536, 114, 34, 60, true, Pen.LEFT, c.ink, 420);
-            u.button("Pair a new one", 1000, 114, 256, 66, 29, c.panel, c.ink, () -> s.m.go(Do.BT_SETTINGS));
-            float y0 = u.list(532, 194, 724, 532, l.size() * 112);
+            u.line("Choose the plug", RX + 4, 114, 32, 66, true, Pen.LEFT, c.ink, 270);
+            u.button("Pair a new one", RX + RW - 200, 114, 200, 66, 27, c.panel, c.ink, () -> s.m.go(Do.BT_SETTINGS));
+            float y0 = u.list(RX, 194, RW, 532, l.size() * 122);
             for (int i = 0; i < l.size(); i++) {
                 String[] p = l.get(i);
-                float y = y0 + i * 112;
-                if (!u.shows(y, 98)) continue;
-                u.tile(532, y, 724, 98);
-                u.outside(p[1], 556, y + 13, 32, 38, true, Pen.LEFT, c.ink, 480);
-                u.outside(p.length > 2 ? p[2] : "Bluetooth, " + p[0], 556, y + 51, 26, 32, false, Pen.LEFT, c.soft, 520);
-                u.button("Use " + p[1], "Use", 1096, y + 14, 144, 70, 29, c.bg, c.ink, () -> { choose = false; if (p[0].isEmpty()) s.m.go(Do.UNPLUG); else s.m.go(Do.PLUG, p[0] + "\t" + p[1]); if (p[0].isEmpty()) choose = true; });
+                float y = y0 + i * 122;
+                if (!u.shows(y, 108)) continue;
+                u.tile(RX, y, RW, 108);
+                boolean two = p.length > 2;
+                u.outside(p[1], RX + 20, y + (two ? 6 : 16), 30, 36, true, Pen.LEFT, c.ink, 330);
+                if (two) u.words(p[2], RX + 20, y + 42, 24, 29, false, Pen.LEFT, c.soft, 340, 2); else u.outside(p[0], RX + 20, y + 54, 25, 32, false, Pen.LEFT, c.soft, 340);
+                u.button("Use " + p[1], "Use", RX + RW - 116, y + 18, 102, 72, 28, c.bg, c.ink, () -> { choose = false; if (p[0].isEmpty()) s.m.go(Do.UNPLUG); else s.m.go(Do.PLUG, p[0] + "\t" + p[1]); if (p[0].isEmpty()) choose = true; });
             }
             u.endList();
         }

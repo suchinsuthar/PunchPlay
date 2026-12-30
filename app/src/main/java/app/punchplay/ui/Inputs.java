@@ -31,6 +31,7 @@ final class Inputs {
         private String v;
         private boolean fresh = true;
         Number(Screens s, String title, String unit, String help, String start, int most, boolean point, boolean secret, DoubleConsumer done) { this.s = s; this.title = title; this.unit = unit; this.help = help; this.v = start; this.most = most; this.point = point; this.secret = secret; this.done = done; }
+        @Override boolean side() { return false; }
         @Override void draw() {
             Ui u = s.ui;
             s.head(title, 24, 1000);
@@ -57,6 +58,7 @@ final class Inputs {
         private final Consumer<LocalDate> done;
         private LocalDate d;
         Day(Screens s, String title, String help, LocalDate start, Consumer<LocalDate> done) { this.s = s; this.title = title; this.help = help; this.d = start; this.done = done; }
+        @Override boolean side() { return false; }
         @Override void draw() {
             Ui u = s.ui;
             s.head(title, 24, 1000);
@@ -86,6 +88,7 @@ final class Inputs {
         private String v;
         /** names: begins with a capital and goes on with small letters. */
         Word(Screens s, String title, String start, int most, boolean names, Consumer<String> done) { this.s = s; this.title = title; this.v = start; this.most = most; this.names = names; this.done = done; }
+        @Override boolean side() { return false; }
         @Override void draw() {
             Ui u = s.ui;
             s.head(title, 24, 1000);

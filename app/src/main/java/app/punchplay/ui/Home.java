@@ -16,6 +16,7 @@ final class Home extends Screens.Page {
     Home(Screens s) { this.s = s; }
 
     @Override boolean parkedOnly() { return false; }
+    @Override boolean side() { return false; }
     @Override int every() { return s.m.driving ? (Math.abs(target() - shown) > .4 ? 33 : 400) : 1000; }
     private double target() { return Double.isNaN(s.m.kmh) ? 0 : s.m.kmh; }
 
@@ -101,10 +102,21 @@ final class Home extends Screens.Page {
         u.line(m.phone != null ? "Connected" : "Open", x2 + 96, 168, 26, 30, false, Pen.LEFT, c.soft, hw - 104);
         u.hit(x2, 102, hw, 124, "Bluetooth", () -> m.go(Do.BLUETOOTH));
         // Map and music
-        u.p.box(X, 240, 184, 210, 12, Theme.ACCENT);
-        u.icon("nav", X + 20, 258, 90, 0, Theme.ON_ACCENT);
-        u.line("Map", X + 20, 380, 54, 54, true, Pen.LEFT, Theme.ON_ACCENT, 150);
-        u.hit(X, 240, 184, 210, "Map", () -> m.go(Do.MAP));
+        if (m.autoButton()) {
+            u.p.box(X, 240, 184, 98, 12, Theme.ACCENT);
+            u.icon("nav", X + 16, 262, 54, 0, Theme.ON_ACCENT);
+            u.line("Map", X + 82, 240, 42, 98, true, Pen.LEFT, Theme.ON_ACCENT, 96);
+            u.hit(X, 240, 184, 98, "Map", () -> m.go(Do.MAP));
+            u.p.box(X, 352, 184, 98, 12, m.autoLive ? c.ink : c.panel);
+            u.icon("cast", X + 16, 375, 52, 2, m.autoLive ? c.bg : c.ink);
+            u.line("Auto", X + 82, 352, 36, 98, true, Pen.LEFT, m.autoLive ? c.bg : c.ink, 96);
+            u.hit(X, 352, 184, 98, "Android Auto", () -> m.go(Do.OPEN, "5"));
+        } else {
+            u.p.box(X, 240, 184, 210, 12, Theme.ACCENT);
+            u.icon("nav", X + 20, 258, 90, 0, Theme.ON_ACCENT);
+            u.line("Map", X + 20, 380, 54, 54, true, Pen.LEFT, Theme.ON_ACCENT, 150);
+            u.hit(X, 240, 184, 210, "Map", () -> m.go(Do.MAP));
+        }
         float mx = X + 198, mw = W - 198;
         u.tile(mx, 240, mw, 210);
         boolean song = !m.song.isEmpty();
@@ -132,6 +144,43 @@ final class Home extends Screens.Page {
         if (!d && s.mine.due()) u.p.circle(X + 2 * 150.5f + 136.5f - 22, 602 + 22, 8, Theme.ACCENT);
     }
 
+    // ---- The same music and shortcuts beside every other page ----
+    void panel() {
+        Ui u = s.ui;
+        Theme c = u.c;
+        Model m = s.m;
+        float x = 956, w = 300;
+        boolean song = !m.song.isEmpty(), d = m.driving;
+        u.tile(x, 24, w, 236);
+        u.outside(song ? m.song : m.music ? "Music" : "Music buttons", x + 18, 36, 32, 40, true, Pen.LEFT, c.ink, w - 32);
+        u.outside(song ? (m.player.isEmpty() ? "Playing" : (m.playing ? "From " : "Paused in ") + m.player) : m.music ? "Tap play to start" : "Tap to show the song", x + 18, 76, 25, 30, false, Pen.LEFT, c.soft, w - 32);
+        u.hit(x, 24, w, 88, "Song", () -> { if (m.music) m.go(Do.OPEN, "3"); else m.go(Do.ALLOW_MUSIC); });
+        u.icon("prev", x + 28, 156, 48, 0, c.ink);
+        u.hit(x + 4, 120, 92, 128, "Previous song", () -> m.go(Do.PREVIOUS));
+        u.p.box(x + 98, 124, 104, 120, 12, c.bg);
+        u.icon(m.playing ? "pause" : "play", x + 121, 155, 58, 0, c.ink);
+        u.hit(x + 98, 124, 104, 120, "Play or pause", () -> m.go(Do.PLAY));
+        u.icon("next", x + w - 76, 156, 48, 0, c.ink);
+        u.hit(x + w - 96, 120, 92, 128, "Next song", () -> m.go(Do.NEXT));
+        u.tile(x, 274, w, 84);
+        u.icon("speaker", x + 68, 296, 40, 0, c.ink);
+        u.icon(m.muted ? "waves" : "cross", x + 68, 296, 40, 2, c.ink);
+        u.line(m.muted ? "Sound on" : "Mute", x + 122, 274, 32, 84, true, Pen.LEFT, c.ink, 170);
+        u.hit(x, 274, w, 84, m.muted ? "Sound on" : "Mute", () -> m.go(Do.MUTE));
+        String[][] t = {{"nav", "Map"}, {"home", "Home"}, {"phone", "Phone"}, {"radio", "Radio"}, {d ? "lock" : "video", "Videos"}, m.autoButton() ? new String[] {"cast", "Auto"} : new String[] {"apps", "Apps"}};
+        Runnable[] go = {() -> m.go(Do.MAP), s::home, () -> m.go(Do.OPEN, "0"), () -> m.go(Do.OPEN, "1"), () -> { if (d) m.say("Videos open when you stop"); else m.go(Do.OPEN, "2"); },
+            m.autoButton() ? () -> m.go(Do.OPEN, "5") : () -> { if (!(s.page() instanceof Apps)) s.open(new Apps(-1)); }};
+        float bw = 143, bh = (Ui.H - 24 - 372 - 28) / 3;
+        for (int i = 0; i < 6; i++) {
+            float bx = x + i % 2 * (bw + 14), by = 372 + i / 2 * (bh + 14);
+            int k = i == 0 ? Theme.ON_ACCENT : i == 4 && d ? c.soft : c.ink;
+            u.p.box(bx, by, bw, bh, 12, i == 0 ? Theme.ACCENT : c.panel);
+            u.icon(t[i][0], bx + bw / 2 - 21, by + 15, 42, i == 0 || t[i][0].equals("apps") ? 0 : 2, k);
+            u.line(t[i][1], bx + bw / 2, by + bh - 46, 26, 34, false, Pen.CENTRE, k, bw - 8);
+            u.hit(bx, by, bw, bh, t[i][1], go[i]);
+        }
+    }
+
     private void small(int col, int row, String icon, String name, boolean off, Runnable go) {
         Ui u = s.ui;
         float w = (W - 42) / 4, x = X + col * (w + 14), y = 464 + row * 138;
@@ -150,12 +199,12 @@ final class Home extends Screens.Page {
             Ui u = s.ui;
             Theme c = u.c;
             s.head("Weather", 24, 500);
-            u.tile(24, 114, 1232, 220);
+            u.tile(24, 114, Screens.WIDE, 220);
             u.icon(s.m.skyIcon, 64, 154, 140, 1.8f, Theme.ACCENT);
             u.line(s.m.temp, 240, 140, 120, 120, true, Pen.LEFT, c.ink, 400);
-            u.line(s.m.sky, 244, 262, 36, 44, false, Pen.LEFT, c.soft, 900);
+            u.line(s.m.sky, 244, 262, 36, 44, false, Pen.LEFT, c.soft, 680);
             int n = Math.min(6, s.m.hours.size());
-            float w = (1232 - 14 * (n - 1f)) / Math.max(1, n);
+            float w = (Screens.WIDE - 14 * (n - 1f)) / Math.max(1, n);
             for (int i = 0; i < n; i++) {
                 Model.Hour h = s.m.hours.get(i);
                 float x = 24 + i * (w + 14);
@@ -163,7 +212,7 @@ final class Home extends Screens.Page {
                 u.line(h.time, x + w / 2, 372, 32, 40, true, Pen.CENTRE, c.ink, w - 10);
                 u.icon(h.icon, x + w / 2 - 45, 434, 90, 1.8f, Theme.ACCENT);
                 u.line(h.temp, x + w / 2, 550, 60, 70, true, Pen.CENTRE, c.ink, w - 10);
-                u.line(h.note, x + w / 2, 636, 26, 40, false, Pen.CENTRE, c.soft, w - 8);
+                u.line(h.note, x + w / 2, 636, 26, 40, false, Pen.CENTRE, c.soft, w - 4);
             }
         }
     }
@@ -175,10 +224,11 @@ final class Home extends Screens.Page {
         @Override boolean parkedOnly() { return slot >= 0; }
         @Override void draw() {
             Ui u = s.ui;
-            s.head(slot < 0 ? "Apps" : "Choose the app for " + Model.SLOTS[slot], 24, 1000);
+            s.head(slot < 0 ? "Apps" : "App for " + Model.SLOTS[slot], 24, 540);
+            if (!s.m.driving) u.button("Get apps", Screens.END - 190, 24, 190, 76, 30, Theme.ACCENT, Theme.ON_ACCENT, () -> s.open(s.setup.new Apps()));
             java.util.List<Model.AppItem> l = s.m.apps;
-            int cols = 6, rows = (l.size() + cols - 1) / cols;
-            float w = (1232 - 14f * (cols - 1)) / cols, h = 190, y0 = u.list(24, 114, 1232, 612, rows * (h + 14) - 14);
+            int cols = 5, rows = (l.size() + cols - 1) / cols;
+            float w = (Screens.WIDE - 14f * (cols - 1)) / cols, h = 190, y0 = u.list(24, 114, Screens.WIDE, 612, rows * (h + 14) - 14);
             for (int i = 0; i < l.size(); i++) {
                 Model.AppItem a = l.get(i);
                 float x = 24 + i % cols * (w + 14), y = y0 + i / cols * (h + 14);
@@ -195,7 +245,7 @@ final class Home extends Screens.Page {
                 });
             }
             u.endList();
-            if (l.isEmpty()) u.line("Looking for your apps", 640, 360, 34, 40, false, Pen.CENTRE, u.c.soft, 800);
+            if (l.isEmpty()) u.line("Looking for your apps", 483, 360, 34, 40, false, Pen.CENTRE, u.c.soft, 800);
         }
     }
 

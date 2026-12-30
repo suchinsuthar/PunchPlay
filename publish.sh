@@ -16,6 +16,9 @@ GH_TOKEN=$(gh auth token --hostname github.com --user "$ACCOUNT" 2>/dev/null) ||
 export GH_TOKEN
 [ "$(gh api user --jq .login)" = "$ACCOUNT" ] || stop "this login belongs to someone else"
 
+# What is new in this version, from CHANGES.md
+awk -v v="## $VERSION" '$0==v{on=1;next} /^## /{on=0} on' CHANGES.md > out/notes.md
+
 # The list the stereo reads
 SIZE=$(wc -c < "$APK" | tr -d ' '); SUM=$(shasum -a 256 "$APK" | cut -d' ' -f1)
 { echo "PUNCHPLAY-APPS 1"; printf 'app.punchplay.stereo\tPunchPlay\t%s\t%s\t26\thttps://github.com/%s/%s/releases/download/v%s/PunchPlay-%s.apk\t%s\t%s\n' "$NUMBER" "$VERSION" "$ACCOUNT" "$NAME" "$VERSION" "$VERSION" "$SIZE" "$SUM"; } > out/apps.txt
@@ -35,6 +38,6 @@ git -c credential.helper= -c credential.helper='!gh auth git-credential' push -q
 if gh release view "v$VERSION" -R "$ACCOUNT/$NAME" >/dev/null 2>&1; then
   echo "Version $VERSION is already released. For a new one, raise both numbers in app/version.txt and build again."
 else
-  gh release create "v$VERSION" "$APK" out/apps.txt -R "$ACCOUNT/$NAME" --target main --title "PunchPlay $VERSION" --notes-file CHANGES.md
+  gh release create "v$VERSION" "$APK" out/apps.txt -R "$ACCOUNT/$NAME" --target main --title "PunchPlay $VERSION" --notes-file out/notes.md
 fi
 echo; echo "Done: https://github.com/$ACCOUNT/$NAME"

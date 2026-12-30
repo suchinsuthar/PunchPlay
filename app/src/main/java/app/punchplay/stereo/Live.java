@@ -34,6 +34,7 @@ import android.view.KeyEvent;
 import android.view.View;
 import app.punchplay.data.Backup;
 import app.punchplay.data.Book;
+import app.punchplay.data.Good;
 import app.punchplay.data.Sky;
 import app.punchplay.data.Updates;
 import app.punchplay.drive.BreakTimer;
@@ -109,7 +110,7 @@ final class Live extends Model {
         listen();
         plugIn();
         weather(prefs.getString("weather", ""));
-        disk.execute(() -> { firstCar(); List<AppItem> l = finder.list(); main.post(() -> { apps = l; changed(); }); });
+        disk.execute(() -> { firstCar(); findApps(); });
         run();
     }
 
@@ -300,6 +301,33 @@ final class Live extends Model {
         main.post(this::changed);
     }
 
+    // ---- Apps ----
+    private void findApps() {
+        List<AppItem> l = finder.list();
+        java.util.Set<String> p = finder.packages();
+        main.post(() -> { apps = l; have = p; findAuto(); });
+    }
+    /** Which app shows the phone's Android Auto, if any. */
+    private void findAuto() {
+        String id = finder.slot(AUTO, book.get("app " + AUTO, ""));
+        auto = null;
+        for (AppItem a : apps) if (a.id.equals(id)) auto = a.name;
+        changed();
+    }
+
+    /** Fetches a recommended app from its maker and lets Android install it. */
+    private void get(Good g) {
+        if (getting.containsKey(g.id)) return;
+        if (!online()) { say("This needs internet, for example your phone's hotspot"); return; }
+        getting.put(g.id, 0);
+        net.execute(() -> {
+            try { Updater.install(c, Updater.newest(g), g.signer, n -> { getting.put(g.id, Math.min(99, n)); main.post(this::changed); }); }
+            catch (IOException | RuntimeException e) { say("Signed by someone else".equals(e.getMessage()) ? "This file isn't from the maker, so it wasn't installed" : g.title + " couldn't be fetched. Try again later"); }
+            getting.remove(g.id);
+            main.post(this::changed);
+        });
+    }
+
     // ---- Music ----
     private void heard() {
         MediaController m = media.allowed ? media.current() : null;
@@ -330,7 +358,12 @@ final class Live extends Model {
         IntentFilter p = new IntentFilter(Intent.ACTION_PACKAGE_ADDED);
         p.addAction(Intent.ACTION_PACKAGE_REMOVED);
         p.addDataScheme("package");
-        c.registerReceiver(new BroadcastReceiver() { @Override public void onReceive(Context x, Intent i) { disk.execute(() -> { List<AppItem> l = finder.list(); main.post(() -> { apps = l; changed(); }); }); } }, p);
+        c.registerReceiver(new BroadcastReceiver() { @Override public void onReceive(Context x, Intent i) { disk.execute(Live.this::findApps); } }, p);
+        // Open Headunit tells every app when a phone connects. Another app could pretend to be it, so this only lights the button.
+        // The idea and the names come from Car Home 1.3.0 (MIT licence, see NOTICE).
+        BroadcastReceiver phoneAuto = new BroadcastReceiver() { @Override public void onReceive(Context x, Intent i) { String t = null; try { t = i.getStringExtra("state"); } catch (RuntimeException e) { /* Not from it. */ } autoLive = "connected".equals(t) || "projecting".equals(t); changed(); } };
+        IntentFilter a = new IntentFilter(Good.HEADUNIT.id + ".SESSION_STATE");
+        if (Build.VERSION.SDK_INT >= 33) c.registerReceiver(phoneAuto, a, Context.RECEIVER_EXPORTED); else c.registerReceiver(phoneAuto, a);
         BluetoothAdapter b = BluetoothAdapter.getDefaultAdapter();
         if (b == null) return;
         BluetoothProfile.ServiceListener s = new BluetoothProfile.ServiceListener() {
@@ -445,7 +478,7 @@ final class Live extends Model {
             u.percent = 0;
             save();
             net.execute(() -> {
-                try { Updater.install(c, u.app, n -> { u.percent = Math.min(99, n); main.post(this::changed); }); }
+                try { Updater.install(c, u.app, null, n -> { u.percent = Math.min(99, n); main.post(this::changed); }); }
                 catch (IOException | RuntimeException e) { say("Signed by someone else".equals(e.getMessage()) ? "This file isn't signed with your key, so it wasn't installed" : "The download failed. Try again"); }
                 u.percent = -1;
                 main.post(this::changed);
@@ -471,6 +504,7 @@ final class Live extends Model {
         String id = finder.slot(slot, book.get("app " + slot, ""));
         if (id != null) show(Finder.intent(id), "This app doesn't open");
         else if (driving) say("No app chosen yet. Do it when you stop");
+        else if (slot == AUTO) screens.autoPage();
         else screens.chooseApp(slot);
     }
 
@@ -508,7 +542,9 @@ final class Live extends Model {
             case SETTINGS: show(new Intent(Settings.ACTION_SETTINGS), "Android's settings don't open"); break;
             case SPEAK: if (book.is("voice", false)) speak(true); break;
             case CAR_PHOTO: if (!storage) { go(Do.ALLOW_STORAGE); break; } disk.execute(() -> { if (Files.loadCar(c)) { firstCar(); say("New car photo"); } else say("No car.png found on USB or in the folder PunchPlay"); }); break;
-            case SAVED: save(); if (with.equals("refuel")) backup(false); break;
+            case GET: { Good g = Good.of(with); if (g != null) get(g); break; }
+            case OPEN_APP: { Intent i = finder.launch(with); if (i != null) show(i, "This app doesn't open"); break; }
+            case SAVED: save(); findAuto(); if (with.equals("refuel")) backup(false); break;
         }
         changed();
     }

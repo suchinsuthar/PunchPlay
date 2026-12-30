@@ -11,8 +11,8 @@ import java.util.List;
 
 /** What the screens show and what their buttons ask for. The stereo fills it in one way, the tests in another. */
 public abstract class Model {
-    public static final int PHONE = 0, RADIO = 1, VIDEOS = 2, MUSIC = 3, MAPS = 4;
-    public static final String[] SLOTS = {"Phone", "Radio", "Videos", "Music", "Map"};
+    public static final int PHONE = 0, RADIO = 1, VIDEOS = 2, MUSIC = 3, MAPS = 4, AUTO = 5;
+    public static final String[] SLOTS = {"Phone", "Radio", "Videos", "Music", "Map", "Android Auto"};
 
     public static final class AppItem { public String id, name; public AppItem(String id, String name) { this.id = id; this.name = name; } }
     public static final class Hour { public final String time, icon, temp, note; public Hour(String time, String icon, String temp, String note) { this.time = time; this.icon = icon; this.temp = temp; this.note = note; } }
@@ -32,6 +32,14 @@ public abstract class Model {
     public final List<Hour> hours = new ArrayList<>();
     // The phone, null when none is connected
     public String phone;
+    /** The app that shows the phone's Android Auto, null if there is none on this stereo. */
+    public String auto;
+    /** Open Headunit says that a phone is connected. */
+    public boolean autoLive;
+    /** Packages that are installed. */
+    public volatile java.util.Set<String> have = new java.util.HashSet<>();
+    /** Percent of each recommended app that is being fetched now. */
+    public final java.util.Map<String, Integer> getting = new java.util.concurrent.ConcurrentHashMap<>();
     // What Android still has to allow
     public boolean location, storage, music, home;
 
@@ -56,7 +64,7 @@ public abstract class Model {
     public abstract LocalDateTime now();
 
     // ---- Buttons ----
-    public enum Do { MAP, SEARCH, OPEN, LAUNCH, PREVIOUS, PLAY, NEXT, MUTE, BLUETOOTH, WEATHER, ALLOW_LOCATION, ALLOW_STORAGE, ALLOW_MUSIC, SET_HOME, PLUG, UNPLUG, PLUG_AGAIN, CHECK, LIST_PAIRED, BT_SETTINGS, BACKUP, RESTORE, USB, FIND_UPDATES, UPDATE, SETTINGS, SPEAK, CAR_PHOTO, SAVED }
+    public enum Do { MAP, SEARCH, OPEN, LAUNCH, PREVIOUS, PLAY, NEXT, MUTE, BLUETOOTH, WEATHER, ALLOW_LOCATION, ALLOW_STORAGE, ALLOW_MUSIC, SET_HOME, PLUG, UNPLUG, PLUG_AGAIN, CHECK, LIST_PAIRED, BT_SETTINGS, BACKUP, RESTORE, USB, FIND_UPDATES, UPDATE, SETTINGS, SPEAK, CAR_PHOTO, GET, OPEN_APP, SAVED }
     /** with: what it is about, such as the words to search for or the app to open. */
     public abstract void go(Do what, String with);
     public final void go(Do what) { go(what, ""); }
@@ -67,6 +75,7 @@ public abstract class Model {
     public synchronized void say(String s) { said = s; saidAt = System.nanoTime(); }
     public synchronized String said() { return said != null && System.nanoTime() - saidAt < 4_500_000_000L ? said : null; }
 
+    public boolean autoButton() { return auto != null && book.is("auto button", true); }
     public String driver() { return book.get("driver", "Sachin"); }
     public int limit() { return book.number("limit", 80); }
 }

@@ -15,9 +15,13 @@ public final class Screens {
         int every() { return 1000; }
         /** Costs and trips stay closed on the road. */
         boolean parkedOnly() { return true; }
+        /** Music and shortcuts stay on the right. Only pages for typing need the whole screen. */
+        boolean side() { return true; }
     }
 
     static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("EEE, d MMM", Locale.ENGLISH), LONG_DAY = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ENGLISH), SHORT = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH), MONTH = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH);
+    /** Pages with the side panel end here. */
+    static final float LEFT = 24, WIDE = 918, END = LEFT + WIDE;
     public final Ui ui = new Ui();
     public final Model m;
     private final Deque<Page> open = new ArrayDeque<>();
@@ -59,6 +63,7 @@ public final class Screens {
     public void setup() { home(); open(setup.new First()); }
     /** For a button that has no app yet. */
     public void chooseApp(int slot) { open(home.new Apps(slot)); }
+    public void autoPage() { open(setup.new Auto()); }
     /** A figure for the graph of petrol use. */
     public void note(double litresPerHour) { engine.note(litresPerHour); }
     /** A question with a yes and a no. */
@@ -72,6 +77,7 @@ public final class Screens {
         if (m.driving && over instanceof Inputs.Question) over = null;
         ui.begin(p, night() ? Theme.NIGHT : Theme.DAY);
         open.peek().draw();
+        if (open.peek().side()) home.panel();
         if (over != null) { ui.cover(); over.draw(); }
         String s = m.said();
         if (s != null) {
@@ -147,8 +153,8 @@ public final class Screens {
     /** A figure with its name under it. */
     void figure(float x, float y, float w, float h, String a, String b) {
         ui.tile(x, y, w, h);
-        ui.line(a, x + 22, y + (h - 82) / 2, 44, 50, true, Pen.LEFT, ui.c.ink, w - 34);
-        ui.line(b, x + 22, y + (h - 82) / 2 + 50, 26, 32, false, Pen.LEFT, ui.c.soft, w - 34);
+        ui.line(a, x + 18, y + (h - 78) / 2, 37, 46, true, Pen.LEFT, ui.c.ink, w - 26);
+        ui.line(b, x + 18, y + (h - 78) / 2 + 46, 25, 32, false, Pen.LEFT, ui.c.soft, w - 24);
     }
 
     Book book() { return m.book; }
