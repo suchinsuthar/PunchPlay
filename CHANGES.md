@@ -1,3 +1,13 @@
+## 1.4.0
+
+- A cleaner home screen with fewer and bigger buttons. Mute is part of the music panel, and turns dark while the sound is off. Apps is in the bottom right corner. Map is plain like the other buttons.
+- Gone from the home screen: Parking, the reminder for papers, and the buttons for music and for day or night. Light or dark is now under Settings, Look. Papers are still under My Punch.
+- A button for petrol pumps shows only when petrol is low.
+- PunchPlay no longer asks for access to notifications, because Google Play Protect blocks apps that can. So it doesn't show song names. The music buttons work as before.
+- The phone app is now called PunchPlay Phone, so that the two are not mixed up.
+
+Not yet tried in a real car. Try it while parked first.
+
 ## 1.3.0
 
 - A new home screen in three columns: time and date at the top left with the gauge under them, map and My Punch in the middle, and the wide music panel on the right, the same one as beside every page.

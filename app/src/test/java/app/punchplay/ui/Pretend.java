@@ -15,8 +15,8 @@ final class Pretend extends Model {
     final List<String> asked = new ArrayList<>();
 
     Pretend() {
-        version = "1.3.0"; temp = "24°"; sky = "Clear, AQI 142"; skyIcon = "sun"; song = "Evening Drive"; player = "My phone"; playing = true; phone = "My phone"; kmh = 0;
-        location = storage = music = home = true; auto = "Open Headunit"; have.add("com.andrerinas.headunitrevived"); have.add("org.schabi.newpipe");
+        version = "1.4.0"; temp = "24°"; sky = "Clear, AQI 142"; skyIcon = "sun"; playing = true; phone = "My phone"; kmh = 0;
+        canSongs = false; location = storage = home = true; auto = "Open Headunit"; have.add("com.andrerinas.headunitrevived"); have.add("org.schabi.newpipe");
         String[][] h = {{"5 pm", "sun", "23°", "Clear"}, {"6 pm", "moon", "21°", "Clear"}, {"7 pm", "cloud", "19°", "Some cloud"}, {"8 pm", "fog", "17°", "Fog"}, {"9 pm", "rain", "16°", "Rain 60%"}, {"10 pm", "storm", "16°", "Rain 100%"}};
         for (String[] x : h) hours.add(new Hour(x[0], x[1], x[2], x[3]));
         for (String n : "Bluetooth,Bluetooth music,Calculator,Camera,Chrome,Equaliser,File manager,Google Maps,Music player,Phone,Play Store,Radio,Settings,T-Link,Video player,YouTube,Zoom".split(",")) apps.add(new AppItem(n, n));

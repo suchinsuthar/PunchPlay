@@ -34,13 +34,15 @@ final class Home extends Screens.Page {
     private void clock() {
         Ui u = s.ui;
         LocalDateTime now = s.m.now();
-        float w = u.line(Screens.clock(now), L + 4, 24, 80, 76, true, Pen.LEFT, u.c.ink, 240);
-        String day = now.getDayOfWeek().getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.ENGLISH);
-        u.line(day, L + w + 24, 28, 28, 36, true, Pen.LEFT, u.c.ink, LW - w - 26);
-        u.line(now.format(DATE), L + w + 24, 62, 26, 34, false, Pen.LEFT, u.c.soft, LW - w - 26);
+        boolean d = s.m.driving;
+        float w = u.line(Screens.clock(now), L + 4, 24, 74, 76, true, Pen.LEFT, u.c.ink, 220);
+        u.line(now.getDayOfWeek().getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.ENGLISH), L + w + 22, 28, 27, 36, true, Pen.LEFT, u.c.ink, LW - w - 104);
+        u.line(now.format(Screens.SHORT), L + w + 22, 62, 26, 34, false, Pen.LEFT, u.c.soft, LW - w - 104);
+        u.tile(L + LW - 76, 24, 76, 76);
+        u.icon(d ? "lock" : "gear", L + LW - 58, 42, 40, 2.2f, d ? u.c.soft : u.c.ink);
+        u.hit(L + LW - 80, 20, 84, 84, "Settings", () -> { if (d) s.m.say("Settings open when you stop"); else s.open(s.setup.new Settings()); });
         u.tile(L, R1, LW, R5 - 14 - R1);
     }
-    private static final java.time.format.DateTimeFormatter DATE = java.time.format.DateTimeFormatter.ofPattern("d MMMM", java.util.Locale.ENGLISH);
 
     private void parked() {
         clock();
@@ -60,11 +62,15 @@ final class Home extends Screens.Page {
         }
         app.punchplay.fuel.Refuel r = b.lastRefuel();
         long ago = r == null ? 0 : java.time.temporal.ChronoUnit.DAYS.between(r.when.toLocalDate(), today(s.m));
-        u.p.box(L, R5, LW, ROW, 12, c.ink);
-        u.icon("pump", L + 28, R5 + 32, 54, 2, c.face);
-        u.line("Add petrol", L + 108, R5 + 19, 38, 44, true, Pen.LEFT, c.face, LW - 120);
-        u.line(r == null ? "Type your first refuel" : ago <= 0 ? "Last filled today" : ago == 1 ? "Last filled yesterday" : "Last filled " + ago + " days ago", L + 108, R5 + 63, 27, 34, false, Pen.LEFT, c.night ? 0xFF4A4239 : 0xFFCDD3D8, LW - 116);
-        u.hit(L, R5, LW, ROW, "Add petrol", s.mine::addPetrol);
+        String when = r == null ? "Type your first refuel" : ago <= 0 ? "Last filled today" : ago == 1 ? "Last filled yesterday" : "Last filled " + ago + " days ago";
+        // A pump is only worth a button when petrol runs low.
+        float w = low ? LW - 154 : LW;
+        u.p.box(L, R5, w, ROW, 12, c.ink);
+        u.icon("pump", L + 26, R5 + 32, 54, 2, c.face);
+        u.line("Add petrol", L + 100, R5 + (low ? 0 : 19), 36, low ? ROW : 44, true, Pen.LEFT, c.face, w - 106);
+        if (!low) u.line(when, L + 100, R5 + 63, 27, 34, false, Pen.LEFT, c.night ? 0xFF4A4239 : 0xFFCDD3D8, w - 108);
+        u.hit(L, R5, w, ROW, "Add petrol", s.mine::addPetrol);
+        if (low) square(L + LW - 140, R5, 140, "nav", "Pump", Theme.ACCENT, Theme.ON_ACCENT, "Pump", () -> s.m.go(Do.SEARCH, "petrol pump"));
     }
 
     private void driving() {
@@ -82,69 +88,45 @@ final class Home extends Screens.Page {
         double left = s.book().left();
         boolean low = left < Book.RESERVE;
         u.tile(L, R5, LW, ROW);
-        u.icon("pump", L + 28, R5 + 32, 54, 2, low ? c.alert : c.ink);
-        u.line(Double.isNaN(left) ? "Petrol" : Screens.whole(left * s.book().average(), " km left"), L + 108, R5 + 18, 38, 44, true, Pen.LEFT, low ? c.alert : c.ink, LW - 124);
-        if (Double.isNaN(left)) { u.line("Add petrol when you stop", L + 108, R5 + 63, 27, 34, false, Pen.LEFT, c.soft, LW - 116); return; }
-        u.p.box(L + 108, R5 + 76, LW - 136, 16, 4, c.track);
-        u.p.box(L + 108, R5 + 76, (float) ((LW - 136) * Math.min(1, left / Book.TANK)), 16, 4, low ? c.alert : Theme.ACCENT);
+        u.icon("pump", L + 26, R5 + 32, 54, 2, low ? c.alert : c.ink);
+        u.line(Double.isNaN(left) ? "Petrol" : Screens.whole(left * s.book().average(), " km left"), L + 100, R5 + 18, 38, 44, true, Pen.LEFT, low ? c.alert : c.ink, LW - 116);
+        if (Double.isNaN(left)) { u.line("Add petrol when you stop", L + 100, R5 + 63, 27, 34, false, Pen.LEFT, c.soft, LW - 108); return; }
+        if (low) { u.line("Tap to find a petrol pump", L + 100, R5 + 63, 27, 34, false, Pen.LEFT, c.ink, LW - 108); u.hit(L, R5, LW, ROW, "Pump", () -> s.m.go(Do.SEARCH, "petrol pump")); return; }
+        u.p.box(L + 100, R5 + 76, LW - 128, 16, 4, c.track);
+        u.p.box(L + 100, R5 + 76, (float) ((LW - 128) * Math.min(1, left / Book.TANK)), 16, 4, Theme.ACCENT);
     }
 
-    // ---- Middle: look, settings, weather, map, papers ----
+    // ---- Middle: weather, map, My Punch, radio ----
     private void right() {
         Ui u = s.ui;
         Theme c = u.c;
         Model m = s.m;
-        boolean d = m.driving;
-        String theme = s.book().get("theme", "auto");
-        String word = theme.equals("auto") ? "Auto" : theme.equals("day") ? "Day" : "Night";
-        u.tile(X, 24, HALF, 76);
-        u.icon(c.night ? "moon" : "sun", X + 26, 44, 36, 2.2f, c.ink);
-        u.line(word, X + 76, 24, 29, 76, true, Pen.LEFT, c.ink, HALF - 80);
-        u.hit(X, 24, HALF, 76, "Day or night", () -> { s.book().set("theme", theme.equals("auto") ? "day" : theme.equals("day") ? "night" : "auto"); s.saved(); });
-        float x2 = X + HALF + 14;
-        u.tile(x2, 24, HALF, 76);
-        u.icon(d ? "lock" : "gear", x2 + 14, 44, 36, 2.2f, d ? c.soft : c.ink);
-        u.line("Settings", x2 + 58, 24, 27, 76, true, Pen.LEFT, d ? c.soft : c.ink, HALF - 62);
-        u.hit(x2, 24, HALF, 76, "Settings", () -> { if (d) m.say("Settings open when you stop"); else s.open(s.setup.new Settings()); });
-        // Weather
         boolean sky = !m.temp.isEmpty();
-        u.tile(X, R1, W, 116);
-        u.icon(m.skyIcon, X + 24, R1 + 26, 64, 2, Theme.ACCENT);
-        u.line(sky ? m.temp : "Weather", X + 112, R1 + 14, sky ? 50 : 36, 52, true, Pen.LEFT, c.ink, W - 120);
-        u.line(sky ? m.sky : m.location ? "Needs internet" : "Needs location", X + 112, R1 + 66, 27, 34, false, Pen.LEFT, c.soft, W - 118);
-        u.hit(X, R1, W, 116, "Weather", () -> { if (m.hours.isEmpty()) m.go(Do.WEATHER); else s.open(new Weather()); });
+        float h = R2 - 14 - 24;
+        u.tile(X, 24, W, h);
+        u.icon(m.skyIcon, X + 30, 24 + (h - 104) / 2, 104, 1.8f, Theme.ACCENT);
+        u.line(sky ? m.temp : "Weather", X + 160, sky ? 62 : 82, sky ? 84 : 40, sky ? 84 : 48, true, Pen.LEFT, c.ink, W - 166);
+        u.line(sky ? m.sky : m.location ? "Needs internet" : "Needs location", X + 162, sky ? 148 : 132, 26, 36, false, Pen.LEFT, c.soft, W - 166);
+        u.hit(X, 24, W, h, "Weather", () -> { if (m.hours.isEmpty()) m.go(Do.WEATHER); else s.open(new Weather()); });
         // Map, and Android Auto beside it once there is an app for it
-        float h = R4 - 14 - R2;
-        if (m.autoButton()) {
-            u.p.box(X, R2, HALF, h, 12, Theme.ACCENT);
-            u.icon("nav", X + HALF / 2 - 40, R2 + 28, 80, 0, Theme.ON_ACCENT);
-            u.line("Map", X + HALF / 2, R2 + 126, 40, 46, true, Pen.CENTRE, Theme.ON_ACCENT, HALF - 12);
-            u.line("Directions", X + HALF / 2, R2 + 172, 26, 32, false, Pen.CENTRE, Theme.ON_ACCENT, HALF - 12);
-            u.hit(X, R2, HALF, h, "Map", () -> m.go(Do.MAP));
-            int k = m.autoLive ? c.bg : c.ink;
-            u.p.box(x2, R2, HALF, h, 12, m.autoLive ? c.ink : c.panel);
-            u.icon("cast", x2 + HALF / 2 - 40, R2 + 28, 80, 1.7f, k);
-            u.line("Auto", x2 + HALF / 2, R2 + 126, 40, 46, true, Pen.CENTRE, k, HALF - 12);
-            u.line(m.autoLive ? "Connected" : "Android Auto", x2 + HALF / 2, R2 + 172, 26, 32, false, Pen.CENTRE, m.autoLive ? c.bg : c.soft, HALF - 12);
-            u.hit(x2, R2, HALF, h, "Android Auto", () -> m.go(Do.OPEN, "5"));
-        } else {
-            u.p.box(X, R2, W, h, 12, Theme.ACCENT);
-            u.icon("nav", X + 30, R2 + 52, 116, 0, Theme.ON_ACCENT);
-            u.line("Map", X + 172, R2 + 62, 64, 62, true, Pen.LEFT, Theme.ON_ACCENT, 180);
-            u.line("Directions", X + 174, R2 + 126, 30, 38, false, Pen.LEFT, Theme.ON_ACCENT, 176);
-            u.hit(X, R2, W, h, "Map", () -> m.go(Do.MAP));
-        }
-        // My Punch, with the paper that ends next
-        String due = s.mine.next();
-        u.tile(X, R4, W, ROW);
-        u.icon(d ? "lock" : "car", X + 24, R4 + 30, 56, 2, d ? c.soft : c.ink);
-        u.line("My Punch", X + 104, R4 + 19, 36, 44, true, Pen.LEFT, d ? c.soft : c.ink, W - 112);
-        u.line(d ? "Opens when you stop" : due != null ? due : "Trips, costs, papers", X + 104, R4 + 63, 27, 34, false, Pen.LEFT, !d && due != null ? c.alert : c.soft, W - 110);
-        u.hit(X, R4, W, ROW, "My Punch", () -> { if (d) m.say("My Punch opens when you stop"); else s.mine.enter(); });
-        boolean low = s.book().left() < Book.RESERVE;
-        square(X, R5, HALF, "pump", "Pump", low ? Theme.ACCENT : c.panel, low ? Theme.ON_ACCENT : c.ink, "Pump", () -> m.go(Do.SEARCH, "petrol pump"));
-        square(x2, R5, HALF, "park", "Parking", c.panel, c.ink, "Parking", () -> m.go(Do.SEARCH, "parking"));
+        h = R5 - 14 - R2;
+        float mw = m.autoButton() ? HALF : W;
+        tall(X, h, mw, "nav", "Map", "", c.panel, c.ink, c.soft, "Map", () -> m.go(Do.MAP));
+        if (m.autoButton()) tall(X + HALF + 14, h, HALF, "cast", "Auto", m.autoLive ? "Connected" : "", m.autoLive ? c.ink : c.panel, m.autoLive ? c.bg : c.ink, m.autoLive ? c.bg : c.soft, "Android Auto", () -> m.go(Do.OPEN, "5"));
+        boolean d = m.driving;
+        square(X, R5, HALF, d ? "lock" : "car", "My Punch", c.panel, d ? c.soft : c.ink, "My Punch", () -> { if (d) m.say("My Punch opens when you stop"); else s.mine.enter(); });
+        square(X + HALF + 14, R5, HALF, "radio", "Radio", c.panel, c.ink, "Radio", () -> m.go(Do.OPEN, "1"));
         panel();
+    }
+
+    private void tall(float x, float h, float w, String icon, String t, String note, int back, int ink, int soft, String name, Runnable go) {
+        Ui u = s.ui;
+        float size = w > HALF ? 150 : 96, all = size + 74 + (note.isEmpty() ? 0 : 34), y = R2 + (h - all) / 2;
+        u.p.box(x, R2, w, h, 12, back);
+        u.icon(icon, x + (w - size) / 2, y, size, icon.equals("nav") ? 0 : 1.7f, ink);
+        u.line(t, x + w / 2, y + size + 18, w > HALF ? 52 : 40, 56, true, Pen.CENTRE, ink, w - 12);
+        if (!note.isEmpty()) u.line(note, x + w / 2, y + size + 74, 26, 34, false, Pen.CENTRE, soft, w - 12);
+        u.hit(x, R2, w, h, name, go);
     }
 
     /** An icon with its name under it. */
@@ -156,39 +138,37 @@ final class Home extends Screens.Page {
         u.hit(x, y, w, ROW, name, go);
     }
 
-    // ---- Right: music and shortcuts, the same beside every page. Only the first row differs ----
+    // ---- Right: music and shortcuts, the same beside every page. There the music is lower, for a way to the map and home ----
     void panel() {
         Ui u = s.ui;
         Theme c = u.c;
         Model m = s.m;
-        float x = PX, w = PW;
+        float x = PX, w = PW, x2 = x + PHALF + 14;
         boolean song = !m.song.isEmpty(), d = m.driving, here = s.page() == this;
-        u.tile(x, 24, w, R2 - 14 - 24);
-        u.outside(song ? m.song : m.music ? "Music" : "Music buttons", x + 24, 34, 38, 44, true, Pen.LEFT, c.ink, w - 44);
-        u.outside(song ? (m.player.isEmpty() ? "Playing" : (m.playing ? "Playing from " : "Paused in ") + m.player) : m.music ? "Tap play to start" : "Tap to show the song", x + 24, 78, 27, 32, false, Pen.LEFT, c.soft, w - 44);
-        u.hit(x, 24, w, 90, "Song", () -> { if (m.music) m.go(Do.OPEN, "3"); else m.go(Do.ALLOW_MUSIC); });
-        float side = 124, y = 120, h = 98;
-        u.icon("prev", x + side / 2 - 28, y + 21, 56, 0, c.ink);
+        float bottom = here ? R4 - 14 : R3 - 14, y = here ? 156 : 122, h = here ? 172 : 104, my = here ? 356 : 240, mh = bottom - 16 - my;
+        u.tile(x, 24, w, bottom - 24);
+        u.outside(song ? m.song : m.music || !m.canSongs ? "Music" : "Music buttons", x + 24, here ? 42 : 34, here ? 42 : 38, here ? 50 : 44, true, Pen.LEFT, c.ink, w - 44);
+        u.outside(song ? (m.player.isEmpty() ? "Playing" : (m.playing ? "Playing from " : "Paused in ") + m.player) : !m.canSongs && m.playing ? "Playing" : m.music || !m.canSongs ? "Paused" : "Tap to show the song", x + 24, here ? 94 : 78, 27, 34, false, Pen.LEFT, c.soft, w - 44);
+        u.hit(x, 24, w, y - 30, "Song", () -> { if (m.music || !m.canSongs) m.go(Do.OPEN, "3"); else m.go(Do.ALLOW_MUSIC); });
+        float side = 124, big = here ? 84 : 66, small = here ? 66 : 56;
+        u.icon("prev", x + side / 2 - small / 2, y + (h - small) / 2, small, 0, c.ink);
         u.hit(x + 4, y, side - 4, h, "Previous song", () -> m.go(Do.PREVIOUS));
         u.p.box(x + side, y, w - 2 * side, h, 12, c.bg);
-        u.icon(m.playing ? "pause" : "play", x + w / 2 - 33, y + 16, 66, 0, c.ink);
+        u.icon(m.playing ? "pause" : "play", x + w / 2 - big / 2, y + (h - big) / 2, big, 0, c.ink);
         u.hit(x + side, y, w - 2 * side, h, "Play or pause", () -> m.go(Do.PLAY));
-        u.icon("next", x + w - side / 2 - 28, y + 21, 56, 0, c.ink);
+        u.icon("next", x + w - side / 2 - small / 2, y + (h - small) / 2, small, 0, c.ink);
         u.hit(x + w - side, y, side - 4, h, "Next song", () -> m.go(Do.NEXT));
-        u.tile(x, R2, w, R3 - 14 - R2);
+        // Mute belongs to the music. It turns dark while the sound is off, so that nobody wonders.
         String mute = m.muted ? "Sound on" : "Mute";
-        float mw = 62 + u.p.width(mute, 36, true), mx = x + (w - mw) / 2;
-        u.icon("speaker", mx, R2 + 22, 46, 0, c.ink);
-        u.icon(m.muted ? "waves" : "cross", mx, R2 + 22, 46, 2, c.ink);
-        u.line(mute, mx + 62, R2, 36, R3 - 14 - R2, true, Pen.LEFT, c.ink, 260);
-        u.hit(x, R2, w, R3 - 14 - R2, mute, () -> m.go(Do.MUTE));
-        float x2 = x + PHALF + 14;
-        Runnable apps = () -> { if (!(s.page() instanceof Apps)) s.open(new Apps(-1)); };
-        if (here) {
-            square(x, R3, PHALF, "radio", "Radio", c.panel, c.ink, "Radio", () -> m.go(Do.OPEN, "1"));
-            square(x2, R3, PHALF, "apps", "Apps", c.panel, c.ink, "Apps", apps);
-        } else {
-            square(x, R3, PHALF, "nav", "Map", Theme.ACCENT, Theme.ON_ACCENT, "Map", () -> m.go(Do.MAP));
+        int back = m.muted ? c.ink : c.bg, ink = m.muted ? c.bg : c.ink;
+        float tw = 58 + u.p.width(mute, 32, true), mx = x + (w - tw) / 2;
+        u.p.box(x + 16, my, w - 32, mh, 10, back);
+        u.icon("speaker", mx, my + (mh - 42) / 2, 42, 0, ink);
+        u.icon(m.muted ? "cross" : "waves", mx, my + (mh - 42) / 2, 42, 2, ink);
+        u.line(mute, mx + 58, my, 32, mh, true, Pen.LEFT, ink, 260);
+        u.hit(x + 16, my, w - 32, mh, mute, () -> m.go(Do.MUTE));
+        if (!here) {
+            square(x, R3, PHALF, "nav", "Map", c.panel, c.ink, "Map", () -> m.go(Do.MAP));
             square(x2, R3, PHALF, "home", "Home", c.panel, c.ink, "Home", s::home);
         }
         square(x, R4, PHALF, "phone", "Phone", c.panel, c.ink, "Phone", () -> m.go(Do.OPEN, "0"));
@@ -196,9 +176,7 @@ final class Home extends Screens.Page {
         square(x2, R4, PHALF, "bt", "Bluetooth", c.panel, c.ink, "Bluetooth", () -> m.go(Do.BLUETOOTH));
         if (on) { u.p.circle(x2 + PHALF / 2, R4 + 39, 30, c.ink); u.icon("bt", x2 + PHALF / 2 - 20, R4 + 19, 40, 2.2f, c.panel); }
         square(x, R5, PHALF, d ? "lock" : "video", "Videos", c.panel, d ? c.soft : c.ink, "Videos", () -> { if (d) m.say("Videos open when you stop"); else m.go(Do.OPEN, "2"); });
-        if (here) square(x2, R5, PHALF, "note", "Music", c.panel, c.ink, "Music", () -> m.go(Do.OPEN, "3"));
-        else if (m.autoButton()) square(x2, R5, PHALF, "cast", "Auto", m.autoLive ? c.ink : c.panel, m.autoLive ? c.bg : c.ink, "Auto", () -> m.go(Do.OPEN, "5"));
-        else square(x2, R5, PHALF, "apps", "Apps", c.panel, c.ink, "Apps", apps);
+        square(x2, R5, PHALF, "apps", "Apps", c.panel, c.ink, "Apps", () -> { if (!(s.page() instanceof Apps)) s.open(new Apps(-1)); });
     }
 
     // ---- The next hours ----
@@ -234,7 +212,7 @@ final class Home extends Screens.Page {
         @Override void draw() {
             Ui u = s.ui;
             s.head(slot < 0 ? "Apps" : "App for " + Model.SLOTS[slot], 24, 540);
-            if (!s.m.driving) u.button("Get apps", Screens.END - 190, 24, 190, 76, 30, Theme.ACCENT, Theme.ON_ACCENT, () -> s.open(s.setup.new Apps()));
+            if (!s.m.driving) u.button("Get apps", Screens.END - 180, 24, 180, 76, 29, Theme.ACCENT, Theme.ON_ACCENT, () -> s.open(s.setup.new Apps()));
             java.util.List<Model.AppItem> l = s.m.apps;
             int cols = 5, rows = (l.size() + cols - 1) / cols;
             float w = (Screens.WIDE - 14f * (cols - 1)) / cols, h = 190, y0 = u.list(24, 114, Screens.WIDE, 612, rows * (h + 14) - 14);
@@ -244,7 +222,7 @@ final class Home extends Screens.Page {
                 if (!u.shows(y, h)) continue;
                 u.tile(x, y, w, h);
                 u.p.app(a.id, x + w / 2 - 44, y + 24, 88);
-                u.outside(a.name, x + w / 2, y + 128, 26, 40, false, Pen.CENTRE, u.c.ink, w - 14);
+                u.outside(a.name, x + w / 2, y + 128, u.p.width(a.name, 26, false) > w - 14 ? 24 : 26, 40, false, Pen.CENTRE, u.c.ink, w - 8);
                 u.hit(x, y, w, h, "app " + a.name, () -> {
                     if (slot < 0) { s.m.go(Do.LAUNCH, a.id); return; }
                     s.book().set("app " + slot, a.id);

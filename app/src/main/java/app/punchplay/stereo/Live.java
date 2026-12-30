@@ -91,6 +91,7 @@ final class Live extends Model {
         else if (file.isFile()) file.renameTo(new File(c.getFilesDir(), "unreadable-" + System.currentTimeMillis() + ".txt")); // Never thrown away.
         version = String.valueOf(Installer.version(c, c.getPackageName()));
         finder = new Finder(c);
+        try { c.getPackageManager().getServiceInfo(new android.content.ComponentName(c, MediaAccess.class), 0); } catch (PackageManager.NameNotFoundException e) { canSongs = false; }
         media = new Media(c, this::heard);
         screens = new Screens(this);
         phoneLink = new PhoneLink(c, this, prefs);
@@ -223,6 +224,7 @@ final class Live extends Model {
         night = lat > 90 ? hour < 7 || hour >= 18 : !Sky.isDay(millis(), lat, lon);
         AudioManager a = c.getSystemService(AudioManager.class);
         muted = a.isStreamMute(AudioManager.STREAM_MUSIC);
+        if (!media.allowed && a.isMusicActive() != playing) heard(); // Nobody tells us when the music starts or stops.
         // The internet, now and then
         if (t - weatherAt > 30 * 60000 && lat < 90 && online()) { weatherAt = t; fetchWeather(lat, lon, false); }
         if (t - updateAt > 60 * 60000 && online() && clockSet() && millis() - prefs.getLong("looked", 0) > 86400000L) { updateAt = t; findUpdates(false); }

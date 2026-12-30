@@ -27,6 +27,8 @@ public abstract class Model {
     // Music
     public String song = "", player = "";
     public boolean playing, muted;
+    /** False in the version without song names, which Google Play Protect lets through. The buttons work all the same. */
+    public boolean canSongs = true;
     // Weather
     public String temp = "", sky = "", skyIcon = "cloud";
     public final List<Hour> hours = new ArrayList<>();

@@ -51,8 +51,10 @@ final class Setup {
             u.line("PunchPlay " + m.version, X + W - 8, 24, 28, 76, false, Pen.RIGHT, u.c.soft, 300);
             float first = at = u.list(X, 114, W, 612, rows * 100 - 12);
             row("Your name", "Shown when the car starts", m.driver(), 0, () -> s.open(new Inputs.Word(s, "Your name", m.driver(), 14, true, n -> { b.set("driver", n.isEmpty() ? null : n); s.saved(); })));
-            boolean ready = m.location && m.storage && m.music && m.home && !Double.isNaN(b.odometer);
+            boolean ready = m.location && m.storage && (m.music || !m.canSongs) && m.home && !Double.isNaN(b.odometer);
             row("Get ready", ready ? "Everything is allowed" : "Some things need your OK", "Open", ready ? 0 : 2, () -> s.open(new First()));
+            String look = b.get("theme", "auto");
+            row("Look", look.equals("auto") ? "Light by day, dark at night" : "Always the same", look.equals("auto") ? "Auto" : look.equals("day") ? "Light" : "Dark", 0, () -> { b.set("theme", look.equals("auto") ? "day" : look.equals("day") ? "night" : "auto"); s.saved(); });
             row("Good apps", "Videos, music and Android Auto, with one tap", "Open", 0, () -> s.open(new Apps()));
             row("Android Auto", m.auto == null ? "Maps, music and calls from an Android phone" : m.autoLive ? "A phone is connected" : "Opens " + m.auto, m.auto == null ? "Set up" : "Open", 0, s::autoPage);
             row("Odometer", "What your car's meter shows", Screens.whole(b.odometer, " km"), 0, () -> odometer(null));
@@ -89,14 +91,17 @@ final class Setup {
             Book b = s.book();
             boolean[] ok = {m.location, m.storage, m.music, m.home, !Double.isNaN(b.odometer), m.plug != Model.NO_PLUG};
             int n = 0;
+            ok[2] |= !m.canSongs;
             for (boolean o : ok) if (o) n++;
+            int all = m.canSongs ? 6 : 5;
+            if (!m.canSongs) n--;
             s.head("Get ready", X, 300);
-            s.ui.line(n == 6 ? "All set" : n + " of 6 done", X + W - 220, 24, 30, 76, false, Pen.RIGHT, s.ui.c.soft, 240);
+            s.ui.line(n == all ? "All set" : n + " of " + all + " done", X + W - 220, 24, 30, 76, false, Pen.RIGHT, s.ui.c.soft, 240);
             top("Start", 196, 1, () -> { b.set("ready", true); s.saved(); s.home(); });
             at = s.ui.list(X, 114, W, 612, 588);
             String[][] t = {{"Location", "For speed, trips and weather"}, {"Storage", "For the backups"}, {"Music", "Shows the song and its buttons. Reads no messages"}, {"Home screen", "PunchPlay opens with the stereo"}, {"Odometer", "The km on your car's meter"}, {"OBD plug", "If you have one, for engine data"}};
             Runnable[] go = {() -> m.go(Do.ALLOW_LOCATION), () -> m.go(Do.ALLOW_STORAGE), () -> m.go(Do.ALLOW_MUSIC), () -> m.go(Do.SET_HOME), () -> odometer(null), () -> s.open(s.engine.new Plug())};
-            for (int i = 0; i < 6; i++) row(t[i][0], t[i][1], ok[i] ? "Done" : i < 3 ? "Allow" : i == 4 ? "Type" : "Choose", ok[i] ? 1 : i == 5 ? 0 : 2, go[i]);
+            for (int i = 0; i < 6; i++) if (i != 2 || m.canSongs) row(t[i][0], t[i][1], ok[i] ? "Done" : i < 3 ? "Allow" : i == 4 ? "Type" : "Choose", ok[i] ? 1 : i == 5 ? 0 : 2, go[i]);
             s.ui.endList();
         }
     }

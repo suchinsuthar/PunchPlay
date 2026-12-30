@@ -26,7 +26,7 @@ The figures in these pictures are made up.
 
 ## What it does
 
-- **Home:** petrol gauge with km left, clock, weather with air quality, map, music, phone, Bluetooth, radio, videos, petrol pumps and parking nearby, and the paper that ends next. Light by day and dark at night, by itself.
+- **Home:** petrol gauge with km left, clock, weather with air quality, map, music with mute, phone, Bluetooth, radio, videos and apps, with few and big buttons. A button for petrol pumps shows when petrol is low. Light by day and dark at night, by itself.
 - **Driving:** a speed dial takes the place of the gauge. It turns red and beeps over your limit. Videos, costs and settings stay locked until you stop.
 - **Always beside every page:** music buttons, mute, map, phone, Bluetooth and videos. Only the pages for typing use the whole screen.
 - **On your phone too:** a small app for Android phones with petrol, trips, monthly figures and papers. Phone and stereo keep the same data, straight between the two and without internet.
@@ -45,6 +45,10 @@ The figures in these pictures are made up.
 2. Open it on the stereo with its file manager. Android asks once to allow installs from there.
 3. PunchPlay opens the page **Get ready**. Allow each line, choose PunchPlay as the home screen, and type your odometer.
 4. For your own car picture, put a file named `car.png` with a clear background on the USB stick, then tap Settings, Car photo.
+
+### Song names
+
+In India and some other countries Google Play Protect blocks apps from outside the Play Store that can read notifications, and Android only gives song names to such apps. PunchPlay therefore leaves them out. The music buttons work all the same. If your stereo doesn't block it, `./build.sh public songs` makes a version with song names.
 
 ### The phone app
 

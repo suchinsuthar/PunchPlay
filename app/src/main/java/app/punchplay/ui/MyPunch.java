@@ -251,18 +251,6 @@ final class MyPunch {
     static final String[][] PAPERS = {{"paper", "PUC certificate", "puc"}, {"shield", "Insurance", "insurance"}, {"wrench", "Service", "service"}, {"tyre", "Tyre air", "tyre"}};
     static final int EVERY_KM = 10000, EVERY_DAYS = 15;
 
-    /** Something ends within two weeks, or already has. */
-    boolean due() {
-        for (int i = 0; i < 4; i++) { double[] p = paper(i); if (p != null && p[1] != 0) return true; }
-        return false;
-    }
-    /** The one that needs doing first, in a few words, or null. */
-    String next() {
-        String t = null;
-        double least = 9;
-        for (int i = 0; i < 4; i++) { double[] p = paper(i); if (p != null && p[1] != 0 && p[0] < least) { least = p[0]; t = PAPERS[i][1].replace(" certificate", "") + ", " + paperLeft(i, p).toLowerCase(java.util.Locale.ROOT); } }
-        return t;
-    }
     private double[] paper(int i) { return paper(s.book(), Home.today(s.m), i); }
 
     /** Share of the time or distance left, 1 if it is due soon, and what is left. Null if not filled in. */
