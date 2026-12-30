@@ -91,7 +91,9 @@ public final class Ui {
     public List<String> buttons() { List<String> l = new ArrayList<>(); for (Hit h : hits) l.add(h.name); return l; }
 
     // ---- Pieces ----
-    void hit(float x, float y, float w, float h, String name, Runnable go) {
+    void hit(float x, float y, float w, float h, String name, Runnable go) { hit(x, y, w, h, name, go, true); }
+    /** shade: whether it goes darker under the finger. */
+    void hit(float x, float y, float w, float h, String name, Runnable go, boolean shade) {
         if (go == null) return;
         if (inList) {
             float top = Math.max(y, listY), bottom = Math.min(y + h, listY + listH);
@@ -99,7 +101,7 @@ public final class Ui {
             y = top; h = bottom - top;
         }
         next.add(new Hit(x, y, w, h, name, go));
-        if (name.equals(pressed)) p.box(x, y, w, h, ROUND, c.night ? 0x30FFFFFF : 0x22000000);
+        if (shade && name.equals(pressed)) p.box(x, y, w, h, ROUND, c.night ? 0x30FFFFFF : 0x22000000);
     }
 
     void tile(float x, float y, float w, float h) { p.box(x, y, w, h, ROUND, c.panel); }
@@ -158,6 +160,11 @@ public final class Ui {
         float k = size / 600;
         p.circle(x, y, 297 * k, c.face);
         p.ring(x, y, 297 * k, 4 * k, c.rim);
+        gauge(x, y, size, share, majors, minor, colour, limit);
+    }
+    /** The same without the round plate behind it. */
+    void gauge(float x, float y, float size, double share, String[] majors, int minor, int colour, double limit) {
+        float k = size / 600, words = Math.max(26, 32 * k);
         p.arc(x, y, 280 * k, 150, 240, 22 * k, c.track);
         if (share > 0) p.arc(x, y, 280 * k, 150, (float) (240 * Math.min(1, share)), 22 * k, colour);
         int n = majors.length - 1;
@@ -169,7 +176,7 @@ public final class Ui {
         for (int i = 0; i <= n; i++) {
             if (majors[i].isEmpty()) continue;
             double a = Math.toRadians(150 + 240.0 * i / n);
-            p.text(majors[i], (float) (x + 206 * k * Math.cos(a)), (float) (y + 206 * k * Math.sin(a) + 11 * k), 32 * k, false, Pen.CENTRE, c.ink);
+            p.text(majors[i], (float) (x + 206 * k * Math.cos(a)), (float) (y + 206 * k * Math.sin(a) + .34f * words), words, false, Pen.CENTRE, c.ink);
         }
     }
     private void spoke(float x, float y, float k, double t, float r1, float r2, float thick, int colour) {

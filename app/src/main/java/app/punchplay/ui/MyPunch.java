@@ -182,6 +182,16 @@ final class MyPunch {
     }
 
     // ---- Report ----
+    /** Real km per litre, and what a litre cost, over time. */
+    final class ChartsPage extends Screens.Page {
+        private final Charts charts = new Charts();
+        @Override void draw() {
+            s.head("Charts", 24, 200);
+            charts.spans(s.ui, Screens.END - 460, 24, 460, 76, 28);
+            charts.draw(s.ui, s.book(), Home.today(s.m), 24, 114, Screens.WIDE, 612, 14);
+        }
+    }
+
     final class Report extends Screens.Page {
         private YearMonth month;
         Report(YearMonth m) { month = m; }
@@ -197,11 +207,12 @@ final class MyPunch {
             u.tile(24, 114, 92, 76);
             u.icon("left", 50, 132, 40, 2.8f, older ? c.ink : c.minor);
             if (older) u.hit(24, 114, 92, 76, "Month before", () -> month = month.minusMonths(1));
-            u.line(month.format(Screens.MONTH), 293, 114, 38, 76, true, Pen.CENTRE, c.ink, 330);
-            u.tile(470, 114, 92, 76);
-            u.icon("right", 496, 132, 40, 2.8f, newer ? c.ink : c.minor);
-            if (newer) u.hit(470, 114, 92, 76, "Next month", () -> month = month.plusMonths(1));
-            u.button("Copy to USB", Screens.END - 200, 114, 200, 76, 28, c.panel, c.ink, () -> s.m.go(Do.USB));
+            u.line(month.format(Screens.MONTH), 261, 114, 34, 76, true, Pen.CENTRE, c.ink, 270);
+            u.tile(406, 114, 92, 76);
+            u.icon("right", 432, 132, 40, 2.8f, newer ? c.ink : c.minor);
+            if (newer) u.hit(406, 114, 92, 76, "Next month", () -> month = month.plusMonths(1));
+            u.button("Charts", 512, 114, 134, 76, 28, c.ink, c.face, () -> s.open(new ChartsPage()));
+            u.button("Copy to USB", Screens.END - 174, 114, 174, 76, 26, c.panel, c.ink, () -> s.m.go(Do.USB));
             MonthReport r = new MonthReport(month, b.days, b.refuels), o = new MonthReport(before, b.days, b.refuels);
             String then = before.getMonth().getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.ENGLISH) + ": ";
             String[][] t = {{"Distance", Screens.whole(r.km, " km"), Screens.whole(o.km, " km")}, {"Driving time", Screens.time(r.minutes), Screens.time(o.minutes)},
@@ -245,6 +256,13 @@ final class MyPunch {
         for (int i = 0; i < 4; i++) { double[] p = paper(i); if (p != null && p[1] != 0) return true; }
         return false;
     }
+    /** The one that needs doing first, in a few words, or null. */
+    String next() {
+        String t = null;
+        double least = 9;
+        for (int i = 0; i < 4; i++) { double[] p = paper(i); if (p != null && p[1] != 0 && p[0] < least) { least = p[0]; t = PAPERS[i][1].replace(" certificate", "") + ", " + paperLeft(i, p).toLowerCase(java.util.Locale.ROOT); } }
+        return t;
+    }
     private double[] paper(int i) { return paper(s.book(), Home.today(s.m), i); }
 
     /** Share of the time or distance left, 1 if it is due soon, and what is left. Null if not filled in. */
@@ -282,13 +300,13 @@ final class MyPunch {
                 u.icon(PAPERS[i][0], 48, m - 30, 60, 1.8f, c.ink);
                 u.line(PAPERS[i][1], 118, m - 36, 33, 40, true, Pen.LEFT, c.ink, 340);
                 String sub = paperText(b, Home.today(s.m), i);
-                u.line(sub, 118, m + 4, 26, 32, false, Pen.LEFT, c.soft, p == null ? 540 : 340);
+                u.line(sub, 118, m + 4, 26, 32, false, Pen.LEFT, c.soft, p == null ? 500 : 306);
                 if (p != null) {
                     String v = paperLeft(i, p);
-                    u.line(v, 462, m - 33, 30, 38, true, Pen.LEFT, hot ? c.alert : c.ink, 214);
-                    u.p.box(462, m + 17, 196, 14, 4, c.track);
-                    float w = (float) (196 * Math.max(0, Math.min(1, p[0])));
-                    if (w > 0) u.p.box(462, m + 17, w, 14, 4, hot ? Theme.ACCENT : c.ink);
+                    u.line(v, 432, m - 33, 30, 38, true, Pen.LEFT, hot ? c.alert : c.ink, 206);
+                    u.p.box(432, m + 17, 190, 14, 4, c.track);
+                    float w = (float) (190 * Math.max(0, Math.min(1, p[0])));
+                    if (w > 0) u.p.box(432, m + 17, w, 14, 4, hot ? Theme.ACCENT : c.ink);
                 }
                 int k = i;
                 String act = p == null ? "Fill in" : i == 2 ? "Done" : i == 3 ? "Checked" : "Renewed";

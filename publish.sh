@@ -12,6 +12,10 @@ command -v gh >/dev/null || stop "gh isn't installed"
 [ -f "$APK" ] || stop "$APK is missing. Make it with ./build.sh public"
 [ -f "$PHONE" ] && [ "$(cat out/phone-version.txt 2>/dev/null)" = "$VERSION" ] || stop "$PHONE is missing or older. Make it with ./build.sh phone"
 unzip -l "$APK" | grep -q assets/car.png && stop "$APK has your car picture inside. Make it again with ./build.sh public"
+# Nothing goes public without a yes.
+echo "This makes PunchPlay $VERSION public on GitHub. Your stereo and phone will then offer it as an update."
+read -r -p "Type yes to go on: " OK || true
+[ "$OK" = yes ] || stop "nothing was uploaded"
 # Another account may be the active one: this uses the right one and changes nothing.
 GH_TOKEN=$(gh auth token --hostname github.com --user "$ACCOUNT" 2>/dev/null) || stop "gh isn't logged in as $ACCOUNT. Run: gh auth login"
 export GH_TOKEN

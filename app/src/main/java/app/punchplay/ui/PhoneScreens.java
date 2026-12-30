@@ -189,6 +189,12 @@ public final class PhoneScreens {
         y += 98;
         Mileage.Stretch last = Mileage.last(b.refuels);
         figures(last == null ? "–" : Screens.one(last.kmPerLitre(), ""), "km/L, last tank", perKm(), "petrol per km", Screens.rupees(paid(YearMonth.from(today()))), "this month");
+        ui.tile(X, y, IN, 92);
+        ui.icon("chart", X + 22, y + 24, 44, 2.2f, Theme.ACCENT);
+        ui.line("Charts", X + 86, y, 32, 92, true, Pen.LEFT, c.ink, 130);
+        ui.line("mileage and petrol price", X + IN - 22, y, 26, 92, false, Pen.RIGHT, c.soft, 420);
+        ui.hit(X, y, IN, 92, "Charts", () -> open(new ChartsPage()));
+        y += 106;
         List<Mileage.Stretch> exact = Mileage.exact(b.refuels);
         int n = b.refuels.size();
         list(n * 118 - 14);
@@ -212,6 +218,16 @@ public final class PhoneScreens {
         ui.line(d, X + IN - 24, ry + 56, 26, 34, false, Pen.RIGHT, ui.c.soft, 200);
     }
     private void empty(String t) { ui.words(t, W / 2, h * .45f, 30, 42, false, Pen.CENTRE, ui.c.soft, IN - 80, 5); }
+
+    private final class ChartsPage extends Page {
+        private final Charts charts = new Charts();
+        @Override void draw() {
+            head("Charts");
+            charts.spans(ui, X, y, IN, 80, 28);
+            y += 94;
+            charts.draw(ui, m.book, today(), X, y, IN, Math.min(1000, h - bottom - 16 - y), 14);
+        }
+    }
 
     // ---- Trips and the month ----
     private void trips() {

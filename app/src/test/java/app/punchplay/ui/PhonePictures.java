@@ -48,6 +48,9 @@ public final class PhonePictures {
         both("p-home-waiting", m -> { m.waiting = 2; m.book.odometer = 24650; });
         both("p-petrol", m -> {}, "Petrol");
         both("p-petrol-new", m -> m.book = new Book(), "Petrol");
+        both("p-charts", m -> {}, "Petrol", "Charts");
+        both("p-charts-year", m -> Pictures.longYear(m.book), "Petrol", "Charts", "price 9");
+        both("p-charts-new", m -> m.book = new Book(), "Petrol", "Charts");
         both("p-trips", m -> {}, "Trips");
         both("p-trips-before", m -> {}, "Trips", "Month before");
         both("p-trips-new", m -> { m.book = new Book(); m.car = null; }, "Trips");

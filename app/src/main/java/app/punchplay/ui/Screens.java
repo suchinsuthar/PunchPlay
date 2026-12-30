@@ -20,8 +20,8 @@ public final class Screens {
     }
 
     static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("EEE, d MMM", Locale.ENGLISH), LONG_DAY = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ENGLISH), SHORT = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH), MONTH = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH);
-    /** Pages with the side panel end here. */
-    static final float LEFT = 24, WIDE = 846, END = LEFT + WIDE, MIDDLE = LEFT + WIDE / 2;
+    /** Pages with the side panel end here. The panel is as wide for its height as the one in Car Home. */
+    static final float LEFT = 24, WIDE = 810, END = LEFT + WIDE, MIDDLE = LEFT + WIDE / 2;
     public final Ui ui = new Ui();
     public final Model m;
     private final Deque<Page> open = new ArrayDeque<>();
@@ -67,7 +67,9 @@ public final class Screens {
     /** A figure for the graph of petrol use. */
     public void note(double litresPerHour) { engine.note(litresPerHour); }
     /** A question with a yes and a no. */
-    public void ask(String title, String text, String yes, Runnable go) { over = new Inputs.Question(this, title, text, yes, go); }
+    public void ask(String title, String text, String yes, Runnable go) { ask(title, text, yes, go, "Cancel", null); }
+    /** The same with something else to do instead. */
+    public void ask(String title, String text, String yes, Runnable go, String no, Runnable other) { over = new Inputs.Question(this, title, text, yes, go, no, other); }
 
     public boolean night() { String t = m.book.get("theme", "auto"); return t.equals("night") || t.equals("auto") && m.night; }
 

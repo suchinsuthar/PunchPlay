@@ -114,7 +114,7 @@ final class Setup {
         @Override void draw() {
             Ui u = s.ui;
             s.head("Good apps", X, 500);
-            at = u.list(X, 114, W, 612, 588);
+            at = u.list(X, 114, W, 612, Good.values().length * 100 + 188);
             for (Good g : Good.values()) good(g);
             u.tile(X, at, W, 188);
             u.words("Free, open-source apps. PunchPlay gets the newest version straight from the maker's GitHub project and checks the maker's signature. Android asks once more before it installs. This needs internet, for example your phone's hotspot.", X + 24, at + 16, 28, 39, false, Pen.LEFT, u.c.soft, W - 48, 4);
@@ -135,7 +135,7 @@ final class Setup {
             boolean other = !b.get("app " + Model.AUTO, "").isEmpty();
             row("Use another app", other ? "Now: " + appName(Model.AUTO) : "If your stereo has one, such as T-Link or ZLink", other ? "Change" : "Choose", 0, () -> s.chooseApp(Model.AUTO));
             boolean on = b.is("auto button", true);
-            row("Button under Map", m.auto == null ? "Shows once one of these apps is here" : "Opens " + m.auto, on ? "On" : "Off", on && m.auto != null ? 1 : 0, () -> { b.set("auto button", !on); s.saved(); });
+            row("Button beside Map", m.auto == null ? "Shows once one of these apps is here" : "Opens " + m.auto, on ? "On" : "Off", on && m.auto != null ? 1 : 0, () -> { b.set("auto button", !on); s.saved(); });
             float h = Ui.H - 24 - at;
             u.tile(X, at, W, h);
             u.line("How to connect", X + 24, at + 14, 32, 40, true, Pen.LEFT, u.c.ink, 600);

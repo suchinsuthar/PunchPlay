@@ -532,6 +532,11 @@ final class Live extends Model {
         try { if (top != null && (i.getFlags() & Intent.FLAG_ACTIVITY_NEW_TASK) == 0) top.startActivity(i); else c.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (RuntimeException e) { say(otherwise); }
     }
     private void open(int slot) {
+        // The radio button is for AMARadio. Until that is here it is offered, and the stereo's own radio still works.
+        if (slot == RADIO && !driving && !have.contains(Good.AMARADIO.id) && !getting.containsKey(Good.AMARADIO.id) && book.get("app " + RADIO, "").isEmpty() && !book.is("own radio", false)) {
+            screens.ask("Get AMARadio for this button?", "Free internet radio with over 700 Indian stations and no ads, 19 MB. The stereo's own FM radio needs no internet.", "Install", () -> go(Do.GET, Good.AMARADIO.id), "Use own radio", () -> { book.set("own radio", true); save(); open(RADIO); });
+            return;
+        }
         String id = finder.slot(slot, book.get("app " + slot, ""));
         if (id != null) show(Finder.intent(id), "This app doesn't open");
         else if (driving) say("No app chosen yet. Do it when you stop");
@@ -573,7 +578,7 @@ final class Live extends Model {
             case SETTINGS: show(new Intent(Settings.ACTION_SETTINGS), "Android's settings don't open"); break;
             case SPEAK: if (book.is("voice", false)) speak(true); break;
             case CAR_PHOTO: if (!storage) { go(Do.ALLOW_STORAGE); break; } disk.execute(() -> { if (Files.loadCar(c)) { firstCar(); say("New car photo"); } else say("No car.png found on USB or in the folder PunchPlay"); }); break;
-            case GET: { Good g = Good.of(with); if (g != null) get(g); break; }
+            case GET: { Good g = Good.of(with); if (g == Good.AMARADIO) book.set("app " + RADIO, (String) null); if (g != null) get(g); break; }
             case OPEN_APP: { Intent i = finder.launch(with); if (i != null) show(i, "This app doesn't open"); break; }
             case PAIR: pairing = true; pairAt = SystemClock.elapsedRealtime(); phoneLink.listen(); break;
             case STOP_PAIRING: pairing = false; phoneLink.answer(false); break;

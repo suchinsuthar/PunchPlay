@@ -13,8 +13,8 @@ Made for the Nippon NDROID 9PRO (1024 × 600). It should run on any landscape An
 | ![Add petrol](docs/add-full-day.png) | ![Monthly report](docs/report-day.png) |
 | **Settings, with music always beside them** | **Good apps, one tap to install** |
 | ![Settings](docs/settings-day.png) | ![Recommended apps](docs/good-apps-day.png) |
-| **PunchPlay on your phone: scan and pair** | |
-| ![Phone page on the stereo](docs/phone-none-day.png) | |
+| **PunchPlay on your phone: scan and pair** | **Mileage and petrol price** |
+| ![Phone page on the stereo](docs/phone-none-day.png) | ![Charts](docs/charts-day.png) |
 | **Engine, live** | **Check-up** |
 | ![Live engine values](docs/engine-day.png) | ![Engine check-up](docs/check-fault-day.png) |
 
@@ -26,14 +26,14 @@ The figures in these pictures are made up.
 
 ## What it does
 
-- **Home:** petrol gauge with km left, clock, weather with air quality, Bluetooth, map, music buttons, phone, radio, videos, petrol pumps and parking nearby. Light by day and dark at night, by itself.
+- **Home:** petrol gauge with km left, clock, weather with air quality, map, music, phone, Bluetooth, radio, videos, petrol pumps and parking nearby, and the paper that ends next. Light by day and dark at night, by itself.
 - **Driving:** a speed dial takes the place of the gauge. It turns red and beeps over your limit. Videos, costs and settings stay locked until you stop.
 - **Always beside every page:** music buttons, mute, map, phone, Bluetooth and videos. Only the pages for typing use the whole screen.
 - **On your phone too:** a small app for Android phones with petrol, trips, monthly figures and papers. Phone and stereo keep the same data, straight between the two and without internet.
-- **Android Auto:** a button under Map opens [Open Headunit](https://github.com/andreknieriem/open-headunit) or an app your stereo already has, such as T-Link or ZLink. PunchPlay can install Open Headunit for you.
-- **Good apps:** NewPipe, Metrolist, Auxio and Open Headunit with one tap, from their makers' own GitHub releases. A file is only installed if its SHA-256 and its maker's signature are right.
+- **Android Auto:** a button beside Map opens [Open Headunit](https://github.com/andreknieriem/open-headunit) or an app your stereo already has, such as T-Link or ZLink. PunchPlay can install Open Headunit for you.
+- **Good apps:** NewPipe, Metrolist, Auxio, AMARadio and Open Headunit with one tap, from their makers' own GitHub releases. A file is only installed if its SHA-256 and its maker's signature are right.
 - **Petrol:** type any two of litres, price and total, and the third is worked out. Full tank to full tank gives the real km per litre.
-- **Trips and monthly report:** distance, time, petrol and cost, with last month beside it.
+- **Trips and monthly report:** distance, time, petrol and cost, with last month beside it, and charts for mileage and petrol price.
 - **Papers:** PUC, insurance, service and tyre air, with a reminder dot.
 - **Engine:** live values, a one-minute graph and a check-up with fault codes in plain words. It only reads. It never clears a code or changes anything in the car.
 - **Backup:** every day, after each trip and after each refuel, in the folder `PunchPlay` on the stereo. The last 7 days and the first of each of 12 months are kept. A copy and tables for a spreadsheet go to a USB stick.
@@ -68,7 +68,7 @@ Trips, petrol, papers and check-ups stay on the stereo, and on your phone if you
 
 ## What has been tested
 
-The rules behind the app have 62 tests, and every screen is drawn on a computer to check that all words fit. Phone and stereo have been run together on one computer, over its network. Reading a car has so far been tested only with a pretend plug. Try new versions while parked.
+The rules behind the app have 64 tests, and every screen is drawn on a computer to check that all words fit. Phone and stereo have been run together on one computer, over its network. Reading a car has so far been tested only with a pretend plug. Try new versions while parked.
 
 ## Build it yourself
 

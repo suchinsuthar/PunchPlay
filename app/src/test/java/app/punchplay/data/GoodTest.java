@@ -5,11 +5,11 @@ import org.junit.Test;
 
 public class GoodTest {
     /** File names as they were in the releases of 30 December 2026. */
-    private static final String[] FILES = {"NewPipe_v0.29.3.apk", "NewPipe_v0.29.3_apksigner31.apk", "Metrolist-foss.apk", "Metrolist.apk", "Metrolist.ipa", "metrolist-desktop-linux-x64-14.2.1.AppImage", "Auxio_v4.1.5.apk", "com.andrerinas.headunitrevived_4.2.3.apk", "com.andrerinas.headunitrevived_4.2.3_debug.apk"};
+    private static final String[] FILES = {"NewPipe_v0.29.3.apk", "NewPipe_v0.29.3_apksigner31.apk", "Metrolist-foss.apk", "Metrolist.apk", "Metrolist.ipa", "metrolist-desktop-linux-x64-14.2.1.AppImage", "Auxio_v4.1.5.apk", "AMARadio_1.62_foss.apk", "AMARadio_1.62_play.apk", "com.andrerinas.headunitrevived_4.2.3.apk", "com.andrerinas.headunitrevived_4.2.3_debug.apk"};
     private static final String SUM = "sha256:" + new String(new char[64]).replace('\0', 'a');
 
     @Test public void picksOneFileForEachApp() {
-        String[] want = {"NewPipe_v0.29.3.apk", "Metrolist.apk", "Auxio_v4.1.5.apk", "com.andrerinas.headunitrevived_4.2.3.apk"};
+        String[] want = {"NewPipe_v0.29.3.apk", "Metrolist.apk", "Auxio_v4.1.5.apk", "AMARadio_1.62_foss.apk", "com.andrerinas.headunitrevived_4.2.3.apk"};
         for (Good g : Good.values()) {
             int n = 0;
             for (String f : FILES) if (g.isFile(f)) { n++; assertEquals(want[g.ordinal()], f); }

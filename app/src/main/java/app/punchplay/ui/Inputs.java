@@ -114,17 +114,18 @@ final class Inputs {
 
     static final class Question extends Screens.Page {
         private final Screens s;
-        private final String title, text, yes;
-        private final Runnable go;
-        Question(Screens s, String title, String text, String yes, Runnable go) { this.s = s; this.title = title; this.text = text; this.yes = yes; this.go = go; }
+        private final String title, text, yes, no;
+        private final Runnable go, other;
+        Question(Screens s, String title, String text, String yes, Runnable go, String no, Runnable other) { this.s = s; this.title = title; this.text = text; this.yes = yes; this.go = go; this.no = no; this.other = other; }
         @Override void draw() {
             Ui u = s.ui;
             u.p.box(0, 0, Ui.W, Ui.H, 0, 0x9E14110F);
             u.p.box(240, 185, 800, 380, 12, u.c.panel);
             u.line(title, 280, 217, 50, 60, true, Pen.LEFT, u.c.ink, 720);
             u.words(text, 280, 287, 30, 40, false, Pen.LEFT, u.c.soft, 720, 3);
-            u.button(yes, 280, 429, 464, 104, 36, Theme.ACCENT, Theme.ON_ACCENT, () -> { s.over = null; go.run(); });
-            u.button("Cancel", 760, 429, 240, 104, 36, u.c.bg, u.c.ink, () -> s.over = null);
+            float yw = other == null ? 464 : 352;
+            u.button(yes, 280, 429, yw, 104, 36, Theme.ACCENT, Theme.ON_ACCENT, () -> { s.over = null; go.run(); });
+            u.button(no, 296 + yw, 429, 704 - yw, 104, other == null ? 36 : 32, u.c.bg, u.c.ink, () -> { s.over = null; if (other != null) other.run(); });
         }
     }
 }
