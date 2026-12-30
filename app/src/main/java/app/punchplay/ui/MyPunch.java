@@ -43,7 +43,7 @@ final class MyPunch {
         Ui u = s.ui;
         float top = 246, h = Ui.H - 24 - top;
         u.tile(24, top, Screens.WIDE, n == 0 ? h : Math.min(h, HEAD + n * ROW));
-        if (n == 0) { u.words(none, 483, top + h / 2 - 60, 34, 46, false, Pen.CENTRE, u.c.soft, 780, 3); return; }
+        if (n == 0) { u.words(none, Screens.MIDDLE, top + h / 2 - 60, 34, 46, false, Pen.CENTRE, u.c.soft, 740, 3); return; }
         cells(cols, share, top, HEAD, 26, false, u.c.soft);
         float y0 = u.list(24, top + HEAD, Screens.WIDE, h - HEAD, n * ROW);
         for (int i = 0; i < n; i++) {
@@ -153,7 +153,7 @@ final class MyPunch {
             flip("Missed one", 460, 204, f.missed, () -> f.missed = !f.missed);
             // The average, or what is still missing
             String[] wrong = f.wrong(Book.TANK, before());
-            Refuel now = f.refuel(was != null ? was.when : s.m.now());
+            Refuel now = f.refuel(s.m.now(), was);
             List<Refuel> others = new java.util.ArrayList<>(s.book().refuels);
             others.remove(was);
             double avg = wrong == null ? Mileage.preview(others, now) : Double.NaN;
@@ -201,8 +201,7 @@ final class MyPunch {
             u.tile(470, 114, 92, 76);
             u.icon("right", 496, 132, 40, 2.8f, newer ? c.ink : c.minor);
             if (newer) u.hit(470, 114, 92, 76, "Next month", () -> month = month.plusMonths(1));
-            u.line(newer ? "The whole month" : "Up to " + today.format(Screens.SHORT), 580, 114, 26, 76, false, Pen.LEFT, c.soft, 186);
-            u.button("Copy to USB", 772, 114, 170, 76, 27, c.panel, c.ink, () -> s.m.go(Do.USB));
+            u.button("Copy to USB", Screens.END - 200, 114, 200, 76, 28, c.panel, c.ink, () -> s.m.go(Do.USB));
             MonthReport r = new MonthReport(month, b.days, b.refuels), o = new MonthReport(before, b.days, b.refuels);
             String then = before.getMonth().getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.ENGLISH) + ": ";
             String[][] t = {{"Distance", Screens.whole(r.km, " km"), Screens.whole(o.km, " km")}, {"Driving time", Screens.time(r.minutes), Screens.time(o.minutes)},
@@ -214,7 +213,7 @@ final class MyPunch {
                 float x = 24 + i % 3 * (w + 14), y = 204 + i / 3 * (h + 14), y0 = y + (h - 114) / 2;
                 u.tile(x, y, w, h);
                 u.line(t[i][0], x + 20, y0, 25, 30, false, Pen.LEFT, c.soft, w - 30);
-                u.line(t[i][1], x + 20, y0 + 30, 44, 52, true, Pen.LEFT, c.ink, w - 30);
+                u.line(t[i][1], x + 20, y0 + 30, 42, 52, true, Pen.LEFT, c.ink, w - 30);
                 u.line(had ? then + t[i][2] : "Nothing yet for " + then.replace(": ", ""), x + 20, y0 + 82, 24, 32, false, Pen.LEFT, c.soft, w - 24);
             }
             float x = 24, cw = Screens.WIDE;
@@ -238,7 +237,7 @@ final class MyPunch {
     }
 
     // ---- Papers and service ----
-    private static final String[][] PAPERS = {{"paper", "PUC certificate", "puc"}, {"shield", "Insurance", "insurance"}, {"wrench", "Service", "service"}, {"tyre", "Tyre air", "tyre"}};
+    static final String[][] PAPERS = {{"paper", "PUC certificate", "puc"}, {"shield", "Insurance", "insurance"}, {"wrench", "Service", "service"}, {"tyre", "Tyre air", "tyre"}};
     static final int EVERY_KM = 10000, EVERY_DAYS = 15;
 
     /** Something ends within two weeks, or already has. */
@@ -246,10 +245,10 @@ final class MyPunch {
         for (int i = 0; i < 4; i++) { double[] p = paper(i); if (p != null && p[1] != 0) return true; }
         return false;
     }
-    /** Share of the time or distance left, and 1 if it is due soon. Null if not filled in. */
-    private double[] paper(int i) {
-        Book b = s.book();
-        LocalDate today = Home.today(s.m);
+    private double[] paper(int i) { return paper(s.book(), Home.today(s.m), i); }
+
+    /** Share of the time or distance left, 1 if it is due soon, and what is left. Null if not filled in. */
+    static double[] paper(Book b, LocalDate today, int i) {
         if (i == 2) {
             double at = b.number("service", 0), left = at - b.odometer;
             return at == 0 || Double.isNaN(left) ? null : new double[] {left / EVERY_KM, left < 500 ? 1 : 0, left};
@@ -258,6 +257,14 @@ final class MyPunch {
         if (d == null) return null;
         long left = ChronoUnit.DAYS.between(today, i == 3 ? d.plusDays(EVERY_DAYS) : d);
         return new double[] {left / (i == 3 ? (double) EVERY_DAYS : 365.0), left <= (i == 3 ? 0 : 14) ? 1 : 0, left};
+    }
+    static String paperLeft(int i, double[] p) {
+        long left = Math.round(p[2]);
+        return i == 2 ? (left >= 0 ? Screens.group(left) + " km left" : Screens.group(-left) + " km late") : left > 1 ? left + " days left" : left == 1 ? "1 day left" : left == 0 ? "Today" : left == -1 ? "1 day late" : -left + " days late";
+    }
+    static String paperText(Book b, LocalDate today, int i) {
+        LocalDate d = i == 2 ? null : b.date(PAPERS[i][2]);
+        return i == 3 ? "Every " + EVERY_DAYS + " days" : i == 2 ? (b.number("service", 0) == 0 ? "Type when the next one is due" : "Due at " + Screens.whole(b.number("service", 0), " km")) : d == null ? "Not filled in" : (d.isBefore(today) ? "Ended " : "Ends ") + d.format(Screens.LONG_DAY);
     }
 
     final class Papers extends Screens.Page {
@@ -273,21 +280,19 @@ final class MyPunch {
                 boolean hot = p != null && p[1] != 0;
                 u.tile(24, y, Screens.WIDE, h);
                 u.icon(PAPERS[i][0], 48, m - 30, 60, 1.8f, c.ink);
-                u.line(PAPERS[i][1], 118, m - 36, 33, 40, true, Pen.LEFT, c.ink, 370);
-                LocalDate d = i == 2 ? null : b.date(PAPERS[i][2]);
-                String sub = i == 3 ? "Every " + EVERY_DAYS + " days" : i == 2 ? (p == null ? "Type when the next one is due" : "Due at " + Screens.whole(b.number("service", 0), " km")) : d == null ? "Not filled in" : (d.isBefore(Home.today(s.m)) ? "Ended " : "Ends ") + d.format(Screens.LONG_DAY);
-                u.line(sub, 118, m + 4, 26, 32, false, Pen.LEFT, c.soft, p == null ? 600 : 376);
+                u.line(PAPERS[i][1], 118, m - 36, 33, 40, true, Pen.LEFT, c.ink, 340);
+                String sub = paperText(b, Home.today(s.m), i);
+                u.line(sub, 118, m + 4, 26, 32, false, Pen.LEFT, c.soft, p == null ? 540 : 340);
                 if (p != null) {
-                    long left = Math.round(p[2]);
-                    String v = i == 2 ? (left >= 0 ? Screens.group(left) + " km left" : Screens.group(-left) + " km late") : left > 1 ? left + " days left" : left == 1 ? "1 day left" : left == 0 ? "Today" : left == -1 ? "1 day late" : -left + " days late";
-                    u.line(v, 500, m - 33, 30, 38, true, Pen.LEFT, hot ? c.alert : c.ink, 240);
-                    u.p.box(500, m + 17, 226, 14, 4, c.track);
-                    float w = (float) (226 * Math.max(0, Math.min(1, p[0])));
-                    if (w > 0) u.p.box(500, m + 17, w, 14, 4, hot ? Theme.ACCENT : c.ink);
+                    String v = paperLeft(i, p);
+                    u.line(v, 462, m - 33, 30, 38, true, Pen.LEFT, hot ? c.alert : c.ink, 214);
+                    u.p.box(462, m + 17, 196, 14, 4, c.track);
+                    float w = (float) (196 * Math.max(0, Math.min(1, p[0])));
+                    if (w > 0) u.p.box(462, m + 17, w, 14, 4, hot ? Theme.ACCENT : c.ink);
                 }
                 int k = i;
                 String act = p == null ? "Fill in" : i == 2 ? "Done" : i == 3 ? "Checked" : "Renewed";
-                u.button(PAPERS[i][1] + " " + act, act, 750, m - 44, 178, 88, 29, hot ? Theme.ACCENT : c.bg, hot ? Theme.ON_ACCENT : c.ink, () -> fill(k));
+                u.button(PAPERS[i][1] + " " + act, act, Screens.END - 186, m - 44, 170, 88, 28, hot ? Theme.ACCENT : c.bg, hot ? Theme.ON_ACCENT : c.ink, () -> fill(k));
             }
         }
     }
@@ -296,13 +301,13 @@ final class MyPunch {
         Book b = s.book();
         LocalDate today = Home.today(s.m);
         String key = PAPERS[i][2];
-        if (i == 3) { b.set(key, today.toString()); s.saved(); s.m.say("Tyre air checked today"); return; }
+        if (i == 3) { b.paper(key, today.toString()); s.saved(); s.m.say("Tyre air checked today"); return; }
         if (i == 2) {
             if (Double.isNaN(b.odometer)) { s.setup.odometer(() -> fill(2)); return; }
-            s.open(new Inputs.Number(s, "Next service", "km", "At which km on the meter is the next service due? It is on the sticker or in the service book.", String.valueOf(Math.round((b.odometer + EVERY_KM) / 100) * 100), 7, false, false, n -> { b.set(key, n > 0 ? String.valueOf(Math.round(n)) : null); s.saved(); }));
+            s.open(new Inputs.Number(s, "Next service", "km", "At which km on the meter is the next service due? It is on the sticker or in the service book.", String.valueOf(Math.round((b.odometer + EVERY_KM) / 100) * 100), 7, false, false, n -> { b.paper(key, n > 0 ? String.valueOf(Math.round(n)) : null); s.saved(); }));
             return;
         }
         LocalDate now = b.date(key);
-        s.open(new Inputs.Day(s, i == 0 ? "PUC ends on" : "Insurance ends on", i == 0 ? "The date is on the certificate" : "The date is on your policy", now == null || now.isBefore(today.plusDays(60)) ? today.plusYears(1) : now, d -> { b.set(key, d.toString()); s.saved(); }));
+        s.open(new Inputs.Day(s, i == 0 ? "PUC ends on" : "Insurance ends on", i == 0 ? "The date is on the certificate" : "The date is on your policy", now == null || now.isBefore(today.plusDays(60)) ? today.plusYears(1) : now, d -> { b.paper(key, d.toString()); s.saved(); }));
     }
 }

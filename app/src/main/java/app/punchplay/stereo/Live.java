@@ -22,8 +22,6 @@ import android.location.Location;
 import android.media.AudioManager;
 import android.media.ToneGenerator;
 import android.media.session.MediaController;
-import android.net.ConnectivityManager;
-import android.net.NetworkInfo;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -32,6 +30,8 @@ import android.provider.Settings;
 import android.speech.tts.TextToSpeech;
 import android.view.KeyEvent;
 import android.view.View;
+import app.punchplay.common.Installer;
+import app.punchplay.common.Net;
 import app.punchplay.data.Backup;
 import app.punchplay.data.Book;
 import app.punchplay.data.Good;
@@ -41,6 +41,7 @@ import app.punchplay.drive.BreakTimer;
 import app.punchplay.drive.Distance;
 import app.punchplay.drive.Guard;
 import app.punchplay.drive.TripLog;
+import app.punchplay.fuel.Refuel;
 import app.punchplay.obd.Car;
 import app.punchplay.obd.Health;
 import app.punchplay.obd.Pid;
@@ -68,6 +69,7 @@ final class Live extends Model {
     final Finder finder;
     final Screens screens;
     private final Media media;
+    private final PhoneLink phoneLink;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService disk = Executors.newSingleThreadExecutor(), net = Executors.newSingleThreadExecutor();
     private final SharedPreferences prefs;
@@ -82,21 +84,23 @@ final class Live extends Model {
     Live(Context c) {
         this.c = c;
         prefs = c.getSharedPreferences("punch", Context.MODE_PRIVATE);
+        Refuel.clock = this::millis;
         file = new File(c.getFilesDir(), "book.txt");
         Book b = Book.load(Files.read(file));
         if (b != null) book = b;
         else if (file.isFile()) file.renameTo(new File(c.getFilesDir(), "unreadable-" + System.currentTimeMillis() + ".txt")); // Never thrown away.
-        version = String.valueOf(Updater.version(c, c.getPackageName()));
+        version = String.valueOf(Installer.version(c, c.getPackageName()));
         finder = new Finder(c);
         media = new Media(c, this::heard);
         screens = new Screens(this);
+        phoneLink = new PhoneLink(c, this, prefs);
         trips = new TripLog(book);
         fresh = millis() - prefs.getLong("alive", 0) >= AWAY || !clockSet();
     }
 
     // ---- A clock that can be trusted: many stereos forget the time at every start ----
     private long gps;
-    private long millis() { return gps != 0 ? gps + SystemClock.elapsedRealtime() : System.currentTimeMillis(); }
+    long millis() { return gps != 0 ? gps + SystemClock.elapsedRealtime() : System.currentTimeMillis(); }
     private boolean clockSet() { return millis() >= Math.max(MADE, prefs.getLong("alive", 0) - 60000); }
     @Override public LocalDateTime now() { return LocalDateTime.ofInstant(Instant.ofEpochMilli(millis()), ZoneId.systemDefault()); }
 
@@ -109,6 +113,8 @@ final class Live extends Model {
         allowed();
         listen();
         plugIn();
+        if (prefs.getBoolean("muted", false)) sound(true); // Switched off while it was muted: the sound is back at the next start.
+        phoneLink.start();
         weather(prefs.getString("weather", ""));
         disk.execute(() -> { firstCar(); findApps(); });
         run();
@@ -167,7 +173,7 @@ final class Live extends Model {
 
     private Location last, anchor;
     private double gpsKmh = Double.NaN, gpsKm, waitKm, waitLitres;
-    private long fixAt = -99999, tickAt = -1, saveAt, weatherAt = -9999999, updateAt = -9999999, beepAt, appsAt;
+    private long fixAt = -99999, tickAt = -1, saveAt, weatherAt = -9999999, updateAt = -9999999, beepAt, pairAt;
     private boolean tooFast;
 
     void fix(Location l) {
@@ -205,6 +211,7 @@ final class Live extends Model {
             waitKm = waitLitres = 0;
             if (t - saveAt > (driving ? 20000 : 60000)) { save(); daily(); }
         } else { waitKm += km; if (!Double.isNaN(l)) waitLitres += l; }
+        if (pairing && digits == null && t - pairAt > 300000) pairing = false; // Not open for ever.
         // Too fast, a break, day or night
         int limit = limit();
         boolean over = limit > 0 && kmh > limit;
@@ -321,7 +328,7 @@ final class Live extends Model {
         if (!online()) { say("This needs internet, for example your phone's hotspot"); return; }
         getting.put(g.id, 0);
         net.execute(() -> {
-            try { Updater.install(c, Updater.newest(g), g.signer, n -> { getting.put(g.id, Math.min(99, n)); main.post(this::changed); }); }
+            try { Installer.install(c, Updater.newest(g), g.signer, Updater.Answer.class, n -> { getting.put(g.id, Math.min(99, n)); main.post(this::changed); }); }
             catch (IOException | RuntimeException e) { say("Signed by someone else".equals(e.getMessage()) ? "This file isn't from the maker, so it wasn't installed" : g.title + " couldn't be fetched. Try again later"); }
             getting.remove(g.id);
             main.post(this::changed);
@@ -338,7 +345,32 @@ final class Live extends Model {
         changed();
     }
 
-    // ---- The phone ----
+    private void sound(boolean on) {
+        AudioManager a = c.getSystemService(AudioManager.class);
+        a.adjustStreamVolume(AudioManager.STREAM_MUSIC, on ? AudioManager.ADJUST_UNMUTE : AudioManager.ADJUST_MUTE, 0);
+        muted = a.isStreamMute(AudioManager.STREAM_MUSIC);
+        prefs.edit().putBoolean("muted", muted).apply();
+    }
+
+    // ---- PunchPlay on the phone ----
+    /** Runs it on the main thread, where the book is, and waits for it. */
+    <T> T onMain(java.util.concurrent.Callable<T> what) throws IOException {
+        java.util.concurrent.FutureTask<T> f = new java.util.concurrent.FutureTask<>(what);
+        main.post(f);
+        try { return f.get(20, java.util.concurrent.TimeUnit.SECONDS); } catch (Exception e) { throw new IOException(e); }
+    }
+    /** Takes in what the phone has and gives back everything. */
+    String merge(String text) throws IOException {
+        Book b = Book.load(text);
+        if (b == null) throw new IOException("Not a book");
+        int news = book.merge(b, trips.now());
+        save();
+        if (news > 0) { backup(false); say(news == 1 ? "1 change from your phone" : news + " changes from your phone"); }
+        changed();
+        return book.share();
+    }
+
+    // ---- The phone's Bluetooth ----
     @SuppressLint("MissingPermission")
     private void listen() {
         IntentFilter f = new IntentFilter(BluetoothDevice.ACTION_ACL_CONNECTED);
@@ -431,8 +463,7 @@ final class Live extends Model {
     private static boolean looksLikePlug(String n) { return n.toLowerCase(Locale.ROOT).matches(".*(obd|elm|vlink|v-link|icar|viecar|car ?scan).*"); }
 
     // ---- The internet ----
-    @SuppressWarnings("deprecation")
-    private boolean online() { NetworkInfo n = c.getSystemService(ConnectivityManager.class).getActiveNetworkInfo(); return n != null && n.isConnected(); }
+    private boolean online() { return Net.on(c); }
 
     private void weather(String s) {
         if (s.isEmpty()) return;
@@ -452,7 +483,7 @@ final class Live extends Model {
         if (asked) { updateNote = "Looking"; changed(); }
         net.execute(() -> {
             try {
-                List<Updates.App> l = Updates.read(WeatherFetch.get(Updates.list(owner), 100000), owner, Build.VERSION.SDK_INT);
+                List<Updates.App> l = Updates.read(Net.get(Updates.list(owner), 100000), owner, Build.VERSION.SDK_INT);
                 prefs.edit().putLong("looked", millis()).apply();
                 main.post(() -> { known = l; updateNote = l.isEmpty() ? "No apps in the list yet" : ""; countUpdates(); });
             } catch (java.io.FileNotFoundException e) { main.post(() -> { updateNote = "Nothing has been published on GitHub yet"; changed(); });
@@ -463,9 +494,9 @@ final class Live extends Model {
         List<Update> out = new ArrayList<>();
         for (Updates.App a : known) {
             Update u = new Update();
-            int have = Updater.number(c, a.id);
+            int have = Installer.number(c, a.id);
             u.app = a; u.name = a.name; u.version = a.version;
-            u.now = have == 0 ? null : Updater.version(c, a.id);
+            u.now = have == 0 ? null : Installer.version(c, a.id);
             u.newer = have > 0 && a.number > have;
             out.add(u);
         }
@@ -478,7 +509,7 @@ final class Live extends Model {
             u.percent = 0;
             save();
             net.execute(() -> {
-                try { Updater.install(c, u.app, null, n -> { u.percent = Math.min(99, n); main.post(this::changed); }); }
+                try { Installer.install(c, u.app, null, Updater.Answer.class, n -> { u.percent = Math.min(99, n); main.post(this::changed); }); }
                 catch (IOException | RuntimeException e) { say("Signed by someone else".equals(e.getMessage()) ? "This file isn't signed with your key, so it wasn't installed" : "The download failed. Try again"); }
                 u.percent = -1;
                 main.post(this::changed);
@@ -517,7 +548,7 @@ final class Live extends Model {
             case PREVIOUS: media.press(KeyEvent.KEYCODE_MEDIA_PREVIOUS); break;
             case PLAY: if (!media.press(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) && !music) main.postDelayed(() -> { if (!c.getSystemService(AudioManager.class).isMusicActive()) open(MUSIC); }, 1500); break;
             case NEXT: media.press(KeyEvent.KEYCODE_MEDIA_NEXT); break;
-            case MUTE: c.getSystemService(AudioManager.class).adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, 0); muted = c.getSystemService(AudioManager.class).isStreamMute(AudioManager.STREAM_MUSIC); break;
+            case MUTE: sound(c.getSystemService(AudioManager.class).isStreamMute(AudioManager.STREAM_MUSIC)); break;
             case BLUETOOTH: { String id = finder.bluetooth(); show(id != null ? Finder.intent(id) : new Intent(Settings.ACTION_BLUETOOTH_SETTINGS), "This stereo hides its Bluetooth page"); break; }
             case WEATHER: {
                 double lat = prefs.getFloat("lat", 99);
@@ -544,6 +575,11 @@ final class Live extends Model {
             case CAR_PHOTO: if (!storage) { go(Do.ALLOW_STORAGE); break; } disk.execute(() -> { if (Files.loadCar(c)) { firstCar(); say("New car photo"); } else say("No car.png found on USB or in the folder PunchPlay"); }); break;
             case GET: { Good g = Good.of(with); if (g != null) get(g); break; }
             case OPEN_APP: { Intent i = finder.launch(with); if (i != null) show(i, "This app doesn't open"); break; }
+            case PAIR: pairing = true; pairAt = SystemClock.elapsedRealtime(); phoneLink.listen(); break;
+            case STOP_PAIRING: pairing = false; phoneLink.answer(false); break;
+            case SAME: phoneLink.answer(true); break;
+            case NOT_SAME: phoneLink.answer(false); break;
+            case FORGET_PHONE: phoneLink.forget(with); break;
             case SAVED: save(); findAuto(); if (with.equals("refuel")) backup(false); break;
         }
         changed();

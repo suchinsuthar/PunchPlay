@@ -1,0 +1,5 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="add" android:icon="@drawable/shortcut_add" android:shortcutShortLabel="@string/add">
+        <intent android:action="app.punchplay.phone.ADD" android:targetPackage="app.punchplay.phone" android:targetClass="app.punchplay.phone.MainActivity" />
+    </shortcut>
+</shortcuts>

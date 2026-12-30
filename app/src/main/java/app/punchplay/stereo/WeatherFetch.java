@@ -1,12 +1,9 @@
 package app.punchplay.stereo;
 
+import app.punchplay.common.Net;
 import app.punchplay.data.Sky;
 import app.punchplay.ui.Model;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
@@ -28,22 +25,9 @@ final class WeatherFetch {
     static String fetch(double lat, double lon) throws IOException, JSONException {
         String at = String.format(Locale.ROOT, "latitude=%.2f&longitude=%.2f&timezone=auto", lat, lon);
         JSONObject both = new JSONObject();
-        both.put("sky", new JSONObject(get("https://api.open-meteo.com/v1/forecast?" + at + "&current=temperature_2m,weather_code,visibility,is_day&hourly=temperature_2m,weather_code,visibility,precipitation_probability&forecast_hours=7", 500000)));
-        try { both.put("air", new JSONObject(get("https://air-quality-api.open-meteo.com/v1/air-quality?" + at + "&hourly=pm2_5,pm10&past_hours=24&forecast_hours=1", 500000))); } catch (IOException e) { /* The weather is still worth showing. */ }
+        both.put("sky", new JSONObject(Net.get("https://api.open-meteo.com/v1/forecast?" + at + "&current=temperature_2m,weather_code,visibility,is_day&hourly=temperature_2m,weather_code,visibility,precipitation_probability&forecast_hours=7", 500000)));
+        try { both.put("air", new JSONObject(Net.get("https://air-quality-api.open-meteo.com/v1/air-quality?" + at + "&hourly=pm2_5,pm10&past_hours=24&forecast_hours=1", 500000))); } catch (IOException e) { /* The weather is still worth showing. */ }
         return both.toString();
-    }
-
-    static String get(String url, int most) throws IOException {
-        HttpURLConnection h = (HttpURLConnection) new URL(url).openConnection();
-        h.setConnectTimeout(12000);
-        h.setReadTimeout(12000);
-        h.setRequestProperty("User-Agent", "PunchPlay"); // Else Android sends the stereo's model.
-        try (InputStream in = h.getInputStream()) {
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            byte[] b = new byte[8192];
-            for (int n; (n = in.read(b)) > 0; ) { out.write(b, 0, n); if (out.size() > most) throw new IOException("Too long"); }
-            return out.toString("UTF-8");
-        } finally { h.disconnect(); }
     }
 
     static WeatherFetch read(String saved) throws JSONException {

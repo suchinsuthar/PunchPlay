@@ -13,7 +13,6 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -30,13 +29,8 @@ final class Files {
     static File shared() { return new File(Environment.getExternalStorageDirectory(), "PunchPlay"); }
     static File backups() { return new File(shared(), "Backups"); }
 
-    /** A new file only takes the old one's place once it is complete: a car cuts the power without warning. */
-    static void write(File f, String text) throws IOException {
-        File part = new File(f.getPath() + ".part");
-        try (FileOutputStream out = new FileOutputStream(part)) { out.write(text.getBytes(StandardCharsets.UTF_8)); out.getFD().sync(); }
-        if (!part.renameTo(f)) throw new IOException("Can't replace " + f.getName());
-    }
-    static String read(File f) { try { return new String(java.nio.file.Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8); } catch (IOException e) { return null; } }
+    static void write(File f, String text) throws IOException { app.punchplay.common.Disk.write(f, text); }
+    static String read(File f) { return app.punchplay.common.Disk.read(f); }
 
     static void copy(InputStream in, File to) throws IOException {
         File part = new File(to.getPath() + ".part");

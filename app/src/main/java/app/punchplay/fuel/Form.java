@@ -59,7 +59,10 @@ public final class Form {
         text[free] = v > 0 ? plain(v, 2) : "";
     }
 
-    public Refuel refuel(LocalDateTime when) { return new Refuel(when, num(ODOMETER), num(LITRES), num(PAID), full, light, missed); }
+    /** was: the one being corrected, or null for a new one. */
+    public Refuel refuel(LocalDateTime when, Refuel was) {
+        return was == null ? Refuel.of(when, num(ODOMETER), num(LITRES), num(PAID), full, light, missed) : new Refuel(was.when, num(ODOMETER), num(LITRES), num(PAID), full, light, missed, was.id, Math.max(was.changed + 1, Refuel.clock.getAsLong()));
+    }
 
     /** What is wrong or still missing, or null when it can be saved. before: the odometer at the refuel before this one, or 0. */
     public String[] wrong(double tank, double before) {

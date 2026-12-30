@@ -21,7 +21,7 @@ public final class Screens {
 
     static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("EEE, d MMM", Locale.ENGLISH), LONG_DAY = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ENGLISH), SHORT = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH), MONTH = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH);
     /** Pages with the side panel end here. */
-    static final float LEFT = 24, WIDE = 918, END = LEFT + WIDE;
+    static final float LEFT = 24, WIDE = 846, END = LEFT + WIDE, MIDDLE = LEFT + WIDE / 2;
     public final Ui ui = new Ui();
     public final Model m;
     private final Deque<Page> open = new ArrayDeque<>();
@@ -109,6 +109,7 @@ public final class Screens {
     static String whole(double v, String unit) { return Double.isNaN(v) || Double.isInfinite(v) ? "–" : group(v) + unit; }
     static String time(double minutes) { long n = Math.round(minutes); return n < 60 ? n + " min" : n / 60 + " h " + n % 60 + " min"; }
     static String clock(LocalDateTime t) { int h = t.getHour() % 12; return (h == 0 ? 12 : h) + String.format(Locale.ROOT, ":%02d", t.getMinute()); }
+    public static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("d MMM, h:mm a", Locale.ENGLISH);
     static String moment(LocalDateTime t, LocalDateTime now) {
         long d = java.time.temporal.ChronoUnit.DAYS.between(t.toLocalDate(), now.toLocalDate());
         String day = d == 0 ? "Today" : d == 1 ? "Yesterday" : d > 1 && d < 7 ? t.getDayOfWeek().getDisplayName(java.time.format.TextStyle.FULL, Locale.ENGLISH) : t.format(SHORT);
@@ -123,38 +124,14 @@ public final class Screens {
         ui.line(title, x + 112, 24, 46, 76, true, Pen.LEFT, ui.c.ink, room);
     }
 
-    /** A dial of 240 degrees. x, y: its middle. share: how much of it is lit. */
-    void dial(float x, float y, float size, double share, String[] majors, int minor, int colour, double limit) {
-        Theme c = ui.c;
-        Pen p = ui.p;
-        float k = size / 600;
-        p.circle(x, y, 297 * k, c.face);
-        p.ring(x, y, 297 * k, 4 * k, c.rim);
-        p.arc(x, y, 280 * k, 150, 240, 22 * k, c.track);
-        if (share > 0) p.arc(x, y, 280 * k, 150, (float) (240 * Math.min(1, share)), 22 * k, colour);
-        int n = majors.length - 1;
-        for (int i = 0; i <= n * minor; i++) {
-            boolean big = i % minor == 0;
-            spoke(x, y, k, (double) i / (n * minor), 262, big ? 236 : 250, big ? 6 : 3, big ? c.ink : c.minor);
-        }
-        if (limit > 0 && limit < 1) spoke(x, y, k, limit, 293, 236, 10, c.alert);
-        for (int i = 0; i <= n; i++) {
-            if (majors[i].isEmpty()) continue;
-            double a = Math.toRadians(150 + 240.0 * i / n);
-            p.text(majors[i], (float) (x + 206 * k * Math.cos(a)), (float) (y + 206 * k * Math.sin(a) + 11 * k), 32 * k, false, Pen.CENTRE, c.ink);
-        }
-    }
-    private void spoke(float x, float y, float k, double t, float r1, float r2, float thick, int colour) {
-        double a = Math.toRadians(150 + 240 * t), cos = Math.cos(a), sin = Math.sin(a);
-        ui.p.line((float) (x + r1 * k * cos), (float) (y + r1 * k * sin), (float) (x + r2 * k * cos), (float) (y + r2 * k * sin), thick * k, false, colour);
-    }
+    void dial(float x, float y, float size, double share, String[] majors, int minor, int colour, double limit) { ui.dial(x, y, size, share, majors, minor, colour, limit); }
     static final String[] PLAIN = {"", "", "", "", ""};
 
     /** A figure with its name under it. */
     void figure(float x, float y, float w, float h, String a, String b) {
         ui.tile(x, y, w, h);
-        ui.line(a, x + 18, y + (h - 78) / 2, 37, 46, true, Pen.LEFT, ui.c.ink, w - 26);
-        ui.line(b, x + 18, y + (h - 78) / 2 + 46, 25, 32, false, Pen.LEFT, ui.c.soft, w - 24);
+        ui.line(a, x + 18, y + (h - 78) / 2, 34, 46, true, Pen.LEFT, ui.c.ink, w - 26);
+        ui.line(b, x + 18, y + (h - 78) / 2 + 46, 24, 32, false, Pen.LEFT, ui.c.soft, w - 24);
     }
 
     Book book() { return m.book; }

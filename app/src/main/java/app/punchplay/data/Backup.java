@@ -76,11 +76,17 @@ public final class Backup {
     private static String read(File f) {
         try {
             String s = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
-            int end = s.indexOf('\n');
-            if (!s.startsWith(HEAD) || end < 0) return null;
-            String data = s.substring(end + 1);
-            return s.substring(HEAD.length(), end).equals(sum(data)) ? data : null;
+            return s.startsWith(HEAD) ? inside(s) : null;
         } catch (IOException e) { return null; }
+    }
+
+    /** What is in a file: one of the daily backups, or a plain copy from the USB stick. Null if it is damaged. */
+    public static String inside(String s) {
+        if (!s.startsWith(HEAD)) return s;
+        int end = s.indexOf('\n');
+        if (end < 0) return null;
+        String data = s.substring(end + 1);
+        return s.substring(HEAD.length(), end).equals(sum(data)) ? data : null;
     }
 
     private static String sum(String data) {

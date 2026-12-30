@@ -15,7 +15,7 @@ public final class Pictures {
         ComputerPen p = new ComputerPen(w, h);
         s.draw(p);
         for (String t : taps) {
-            if (t.startsWith("scroll")) { s.ui.down(900, 600); for (int i = 1; i <= 10; i++) s.ui.move(900, 600 - i * Integer.parseInt(t.substring(7)) / 10f); s.ui.up(900, 0); }
+            if (t.startsWith("scroll")) { s.ui.down(400, 600); for (int i = 1; i <= 10; i++) s.ui.move(400, 600 - i * Integer.parseInt(t.substring(7)) / 10f); s.ui.up(400, 0); }
             else s.ui.tap(t);
             p = new ComputerPen(w, h);
             s.draw(p);
@@ -71,6 +71,10 @@ public final class Pictures {
         both("settings-2", m -> {}, "Settings", "scroll 580");
         both("settings-3", m -> {}, "Settings", "scroll 580", "scroll 580");
         both("settings-end", m -> {}, "Settings", "scroll 580", "scroll 580", "scroll 580");
+        both("phone-none", m -> {}, "Settings", "scroll 300", "Phone");
+        both("phone-waiting", m -> m.pairing = true, "Settings", "scroll 300", "Phone");
+        both("phone-digits", m -> { m.pairing = true; m.digits = "408215"; m.pairName = "Pixel 8"; }, "Settings", "scroll 300", "Phone");
+        both("phone-paired", m -> m.phones.add(new String[] {"ab", "Pixel 8", "Synced today, 9:05 am"}), "Settings", "scroll 300", "Phone");
         both("ready", m -> { m.home = m.music = false; m.book.odometer = Double.NaN; }, "Settings", "Get ready");
         both("good-apps", m -> m.getting.put("com.metrolist.music", 46), "Settings", "Good apps");
         both("auto", m -> {}, "Settings", "Android Auto");

@@ -28,6 +28,9 @@ public final class Updates {
 
     public static String list(String owner) { return "https://github.com/" + owner + "/PunchPlay/releases/latest/download/apps.txt"; }
 
+    /** The phone app has a list of its own, so that the stereo doesn't offer it. */
+    public static String phoneList(String owner) { return list(owner).replace("apps.txt", "phone.txt"); }
+
     /** Leaves out what this stereo can't run, and any file that isn't on the same GitHub account. */
     public static List<App> read(String text, String owner, int sdk) throws IOException {
         if (!text.startsWith("PUNCHPLAY-APPS 1")) throw new IOException("Not a list of apps");

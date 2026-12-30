@@ -59,6 +59,7 @@ final class Setup {
             int l = m.limit();
             row("Speed warning", "Turns red and beeps", l == 0 ? "Off" : l + " km/h", 0, () -> { int[] all = {0, 60, 70, 80, 90, 100, 120}; int n = 0; for (int i = 0; i < all.length; i++) if (all[i] == l) n = (i + 1) % all.length; b.set("limit", String.valueOf(all[n])); s.saved(); });
             row("OBD plug", m.plug == Model.NO_PLUG ? "Not chosen yet" : m.plug == Model.READY ? "Connected" : m.plugName, "Open", 0, () -> { s.open(s.engine.new Plug()); });
+            row("Phone", m.phones.isEmpty() ? "Add petrol on your phone too" : m.phones.get(0)[2], m.phones.isEmpty() ? "Set up" : "Open", 0, () -> s.open(new Phone()));
             flip("Break reminder", "One popup after 2 hours", "break", true);
             flip("Take your phone", "When you switch the car off", "take phone", true);
             row("Welcome screen", "Hi " + m.driver() + ", when the car starts", "Try it", 0, () -> { s.home(); s.welcome(); m.go(Do.SPEAK); });
@@ -142,6 +143,45 @@ final class Setup {
             for (String t : new String[] {"1. Connect the Android phone with a USB cable that carries data.", "2. In Open Headunit tap USB, then allow your phone.", "3. Next time it connects by itself when you plug it in."}) { u.line(t, X + 24, y, 27, 36, false, Pen.LEFT, u.c.ink, W - 40); y += 38; }
             u.words("Without a cable, a small wireless Android Auto dongle is the surest way. An iPhone needs CarPlay instead, for example through T-Link.", X + 24, y + 12, 27, 36, false, Pen.LEFT, u.c.soft, W - 48, 3);
             u.endList();
+        }
+    }
+
+    // ---- PunchPlay on the phone ----
+    final class Phone extends Screens.Page {
+        @Override int every() { return 500; }
+        @Override void draw() {
+            Ui u = s.ui;
+            Theme c = u.c;
+            Model m = s.m;
+            s.head("Phone", X, 400);
+            if (m.digits != null) {
+                u.tile(X, 114, W, 612);
+                u.words("Does " + m.pairName + " show the same number?", Screens.MIDDLE, 160, 36, 46, true, Pen.CENTRE, c.ink, W - 60, 2);
+                u.line(m.digits.substring(0, 3) + " " + m.digits.substring(3), Screens.MIDDLE, 280, 150, 180, true, Pen.CENTRE, Theme.ACCENT, W - 40);
+                u.button("Same", X + 40, 560, 440, 120, 40, Theme.ACCENT, Theme.ON_ACCENT, () -> m.go(Do.SAME));
+                u.button("No", X + 496, 560, W - 536, 120, 36, c.bg, c.ink, () -> m.go(Do.NOT_SAME));
+                return;
+            }
+            top(m.pairing ? "Stop" : "Pair a phone", 250, m.pairing ? 0 : 2, () -> m.go(m.pairing ? Do.STOP_PAIRING : Do.PAIR));
+            float y = 114;
+            if (!m.phones.isEmpty() && !m.pairing) {
+                at = y;
+                u.list(X, y, W, 612, 0);
+                for (int i = 0; i < Math.min(2, m.phones.size()); i++) { String[] p = m.phones.get(i); row("Forget " + p[1], p[1], p[2], "Forget", 0, () -> s.ask("Forget this phone?", p[1] + " no longer syncs until you pair it again. Nothing is deleted.", "Forget", () -> m.go(Do.FORGET_PHONE, p[0]))); }
+                u.endList();
+                y = at;
+            }
+            float h = Ui.H - 24 - y;
+            u.tile(X, y, W, h);
+            float q = Math.min(h - 40, 340);
+            Qr.draw(u.p, X + W - q - 20, y + 20, q);
+            float room = W - q - 68, ty = y + 20;
+            String[] t = m.pairing ? new String[] {"Waiting for the phone", "Open PunchPlay on the phone and tap Pair with the car.", "Both must be on one network: join your phone's hotspot here, or use the same Wi-Fi."}
+                : new String[] {"PunchPlay on your phone", "1. Scan the code with the camera and install the app.", "2. Turn on the phone's hotspot and join it on this stereo.", "3. Tap Pair a phone here, then open the app."};
+            u.line(t[0], X + 24, ty, 32, 42, true, Pen.LEFT, c.ink, room);
+            ty += 54;
+            for (int i = 1; i < t.length; i++) ty += u.words(t[i], X + 24, ty, 27, 36, false, Pen.LEFT, c.soft, room, 4) * 36 + 12;
+            if (m.phones.isEmpty()) u.words("Petrol, trips and papers then stay the same on both. It works without internet, and only between your two devices.", X + 24, y + h - 132, 27, 36, false, Pen.LEFT, c.soft, W - 48, 3);
         }
     }
 

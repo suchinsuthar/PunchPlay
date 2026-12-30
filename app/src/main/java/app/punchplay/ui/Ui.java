@@ -33,7 +33,8 @@ public final class Ui {
     private boolean inList;
 
     // ---- One picture ----
-    void begin(Pen pen, Theme theme) { p = pen; c = theme; next = new ArrayList<>(); listH = 0; p.box(0, 0, W, H, 0, c.bg); }
+    void begin(Pen pen, Theme theme) { begin(pen, theme, W, H); }
+    void begin(Pen pen, Theme theme, float w, float h) { p = pen; c = theme; next = new ArrayList<>(); listH = 0; p.box(0, 0, w, h, 0, c.bg); }
     void end() { hits = next; }
     /** Forgets the buttons below a popup. */
     void cover() { next.clear(); listH = 0; }
@@ -151,6 +152,30 @@ public final class Ui {
     }
 
     void icon(String name, float x, float y, float size, float thick, int colour) { p.icon(Icons.of(name), x, y, size, thick, colour); }
+
+    /** A dial of 240 degrees. x, y: its middle. share: how much of it is lit. */
+    void dial(float x, float y, float size, double share, String[] majors, int minor, int colour, double limit) {
+        float k = size / 600;
+        p.circle(x, y, 297 * k, c.face);
+        p.ring(x, y, 297 * k, 4 * k, c.rim);
+        p.arc(x, y, 280 * k, 150, 240, 22 * k, c.track);
+        if (share > 0) p.arc(x, y, 280 * k, 150, (float) (240 * Math.min(1, share)), 22 * k, colour);
+        int n = majors.length - 1;
+        for (int i = 0; i <= n * minor; i++) {
+            boolean big = i % minor == 0;
+            spoke(x, y, k, (double) i / (n * minor), 262, big ? 236 : 250, big ? 6 : 3, big ? c.ink : c.minor);
+        }
+        if (limit > 0 && limit < 1) spoke(x, y, k, limit, 293, 236, 10, c.alert);
+        for (int i = 0; i <= n; i++) {
+            if (majors[i].isEmpty()) continue;
+            double a = Math.toRadians(150 + 240.0 * i / n);
+            p.text(majors[i], (float) (x + 206 * k * Math.cos(a)), (float) (y + 206 * k * Math.sin(a) + 11 * k), 32 * k, false, Pen.CENTRE, c.ink);
+        }
+    }
+    private void spoke(float x, float y, float k, double t, float r1, float r2, float thick, int colour) {
+        double a = Math.toRadians(150 + 240 * t), cos = Math.cos(a), sin = Math.sin(a);
+        p.line((float) (x + r1 * k * cos), (float) (y + r1 * k * sin), (float) (x + r2 * k * cos), (float) (y + r2 * k * sin), thick * k, false, colour);
+    }
 
     // ---- A list that scrolls ----
     /** Returns where its first row goes. */

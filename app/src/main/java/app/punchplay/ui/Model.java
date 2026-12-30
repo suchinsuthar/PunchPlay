@@ -40,6 +40,12 @@ public abstract class Model {
     public volatile java.util.Set<String> have = new java.util.HashSet<>();
     /** Percent of each recommended app that is being fetched now. */
     public final java.util.Map<String, Integer> getting = new java.util.concurrent.ConcurrentHashMap<>();
+    // PunchPlay on a phone
+    /** Id, name, and when it last synced. */
+    public volatile List<String[]> phones = new ArrayList<>();
+    public boolean pairing;
+    /** The six digits to compare, and the name of the phone. */
+    public volatile String digits, pairName = "";
     // What Android still has to allow
     public boolean location, storage, music, home;
 
@@ -64,7 +70,7 @@ public abstract class Model {
     public abstract LocalDateTime now();
 
     // ---- Buttons ----
-    public enum Do { MAP, SEARCH, OPEN, LAUNCH, PREVIOUS, PLAY, NEXT, MUTE, BLUETOOTH, WEATHER, ALLOW_LOCATION, ALLOW_STORAGE, ALLOW_MUSIC, SET_HOME, PLUG, UNPLUG, PLUG_AGAIN, CHECK, LIST_PAIRED, BT_SETTINGS, BACKUP, RESTORE, USB, FIND_UPDATES, UPDATE, SETTINGS, SPEAK, CAR_PHOTO, GET, OPEN_APP, SAVED }
+    public enum Do { MAP, SEARCH, OPEN, LAUNCH, PREVIOUS, PLAY, NEXT, MUTE, BLUETOOTH, WEATHER, ALLOW_LOCATION, ALLOW_STORAGE, ALLOW_MUSIC, SET_HOME, PLUG, UNPLUG, PLUG_AGAIN, CHECK, LIST_PAIRED, BT_SETTINGS, BACKUP, RESTORE, USB, FIND_UPDATES, UPDATE, SETTINGS, SPEAK, CAR_PHOTO, GET, OPEN_APP, PAIR, STOP_PAIRING, SAME, NOT_SAME, FORGET_PHONE, SAVED }
     /** with: what it is about, such as the words to search for or the app to open. */
     public abstract void go(Do what, String with);
     public final void go(Do what) { go(what, ""); }

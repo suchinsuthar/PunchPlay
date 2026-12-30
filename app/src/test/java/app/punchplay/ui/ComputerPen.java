@@ -15,7 +15,8 @@ final class ComputerPen implements Pen {
     private final BufferedImage car;
     private final Deque<Shape> clips = new ArrayDeque<>();
 
-    ComputerPen(int w, int h) throws Exception {
+    ComputerPen(int w, int h) throws Exception { this(w, h, 1280, 750); }
+    ComputerPen(int w, int h, double uw, double uh) throws Exception {
         picture = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
         g = picture.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
@@ -23,8 +24,8 @@ final class ComputerPen implements Pen {
         g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON);
         g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
-        double k = Math.min(w / 1280.0, h / 750.0);
-        g.translate((w - 1280 * k) / 2, (h - 750 * k) / 2);
+        double k = Math.min(w / uw, h / uh);
+        g.translate((w - uw * k) / 2, (h - uh * k) / 2);
         g.scale(k, k);
         semi = Font.createFont(Font.TRUETYPE_FONT, new File("assets/sans-600.ttf"));
         bold = Font.createFont(Font.TRUETYPE_FONT, new File("assets/sans-700.ttf"));
