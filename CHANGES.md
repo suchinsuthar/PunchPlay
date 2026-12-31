@@ -1,3 +1,20 @@
+## 1.4.1
+
+- The welcome screen is a speed dial now. Its hand goes from 0 to the end and back, like in a car when you switch it on.
+- Under "Hi" and your name is another line each time, such as "Fasten your seatbelt" or "Your Punch is ready to drive". Some fit the day: low petrol, rain, fog, or a late hour.
+- The welcome screen is dark to the edges on wider screens too, such as a phone on its side.
+- The welcome voice is on from the start. It says "Hi" with your name, a greeting and the line on the screen, if the stereo has a voice.
+- Settings are one list with a heading above each group: my car, start and look, driving, apps and buttons, connections, backup and updates. What needs you, such as an update, comes first. The whole row can be tapped.
+- The petrol gauge goes from green when the tank is full to red when it is nearly empty, on the phone too.
+- The speed gauge is green at low speed and red from 80 km/h, or from your own limit. From 100 km/h it turns deep red, says "Slow down" and beeps three times every few seconds. With a map in front, a short notice shows above it. Turning the speed warning off also turns off the sound.
+- The weather has 15 icons: sun, moon, some cloud by day and by night, cloudy, fog, drizzle, rain, heavy rain, showers, snow, icy rain, storm, hail and wind.
+- Home screen: Mute is in the corner of the music panel, and Report and Engine have buttons of their own. The weather has the same colours as the rest and shows sky and air quality in full.
+- PipePipe takes NewPipe's place among the good apps, because YouTube videos in NewPipe can stop after a minute. If that happens in PipePipe, one setting helps; Good apps says which.
+- Good apps show an Update button when their makers have a newer version.
+- Fixed: trips were not recorded on a stereo whose clock had once been ahead of the real time.
+
+Not yet tried in a real car. Try it while parked first.
+
 ## 1.4.0
 
 - A cleaner home screen with fewer and bigger buttons. Mute is part of the music panel, and turns dark while the sound is off. Apps is in the bottom right corner. Map is plain like the other buttons.

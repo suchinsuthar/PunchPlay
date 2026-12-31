@@ -30,7 +30,7 @@ public abstract class Model {
     /** False in the version without song names, which Google Play Protect lets through. The buttons work all the same. */
     public boolean canSongs = true;
     // Weather
-    public String temp = "", sky = "", skyIcon = "cloud";
+    public String temp = "", sky = "", air = "", skyIcon = "cloud";
     public final List<Hour> hours = new ArrayList<>();
     // The phone, null when none is connected
     public String phone;
@@ -40,6 +40,8 @@ public abstract class Model {
     public boolean autoLive;
     /** Packages that are installed. */
     public volatile java.util.Set<String> have = new java.util.HashSet<>();
+    /** Recommended apps with a newer version than the one here. */
+    public volatile java.util.Set<String> old = new java.util.HashSet<>();
     /** Percent of each recommended app that is being fetched now. */
     public final java.util.Map<String, Integer> getting = new java.util.concurrent.ConcurrentHashMap<>();
     // PunchPlay on a phone
@@ -72,7 +74,7 @@ public abstract class Model {
     public abstract LocalDateTime now();
 
     // ---- Buttons ----
-    public enum Do { MAP, SEARCH, OPEN, LAUNCH, PREVIOUS, PLAY, NEXT, MUTE, BLUETOOTH, WEATHER, ALLOW_LOCATION, ALLOW_STORAGE, ALLOW_MUSIC, SET_HOME, PLUG, UNPLUG, PLUG_AGAIN, CHECK, LIST_PAIRED, BT_SETTINGS, BACKUP, RESTORE, USB, FIND_UPDATES, UPDATE, SETTINGS, SPEAK, CAR_PHOTO, GET, OPEN_APP, PAIR, STOP_PAIRING, SAME, NOT_SAME, FORGET_PHONE, SAVED }
+    public enum Do { MAP, SEARCH, OPEN, LAUNCH, PREVIOUS, PLAY, NEXT, MUTE, BLUETOOTH, WEATHER, ALLOW_LOCATION, ALLOW_STORAGE, ALLOW_MUSIC, SET_HOME, PLUG, UNPLUG, PLUG_AGAIN, CHECK, LIST_PAIRED, BT_SETTINGS, BACKUP, RESTORE, USB, FIND_UPDATES, UPDATE, SETTINGS, SPEAK, CAR_PHOTO, GET, FIND_GOOD, OPEN_APP, PAIR, STOP_PAIRING, SAME, NOT_SAME, FORGET_PHONE, SAVED }
     /** with: what it is about, such as the words to search for or the app to open. */
     public abstract void go(Do what, String with);
     public final void go(Do what) { go(what, ""); }
@@ -85,5 +87,9 @@ public abstract class Model {
 
     public boolean autoButton() { return auto != null && book.is("auto button", true); }
     public String driver() { return book.get("driver", "Sachin"); }
+    /** From here on it is an alarm, not a hint: 100 km/h, or the driver's own limit if that is higher. */
+    public int danger() { return Math.max(100, limit()); }
+    /** already: whether the alarm is on, so that it doesn't flicker on and off at 100. */
+    public boolean tooFast(boolean already) { return kmh >= danger() - (already ? 3 : 0); }
     public int limit() { return book.number("limit", 80); }
 }

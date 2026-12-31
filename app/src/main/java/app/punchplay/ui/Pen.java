@@ -5,6 +5,8 @@ package app.punchplay.ui;
  * tested without a car. Everything is measured on a screen of 1280 by 750, whatever the real size is.
  */
 public interface Pen {
+    /** The whole screen, also beside our own part of it when a screen is wider or higher than the stereo's. */
+    default void fill(int colour) { box(-2000, -2000, 5280, 4750, 0, colour); }
     int LEFT = 0, CENTRE = 1, RIGHT = 2;
     void box(float x, float y, float w, float h, float round, int colour);
     void frame(float x, float y, float w, float h, float round, float thick, int colour);

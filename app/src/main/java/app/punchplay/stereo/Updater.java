@@ -15,12 +15,14 @@ final class Updater {
     private Updater() {}
 
     /** The newest release of a recommended app, as its maker's project on GitHub lists it. Not for the main thread. */
+    static String tag(Good g) throws IOException { try { return new org.json.JSONObject(Net.get(g.latest(), 2000000)).getString("tag_name"); } catch (org.json.JSONException e) { throw new IOException(e); } }
     static Updates.App newest(Good g) throws IOException {
         try {
             org.json.JSONArray files = new org.json.JSONObject(Net.get(g.latest(), 2000000)).getJSONArray("assets");
-            for (int i = 0; i < files.length(); i++) {
+            // Some makers have a file for each kind of processor: the best one for this stereo comes first.
+            for (String abi : android.os.Build.SUPPORTED_ABIS) for (int i = 0; i < files.length(); i++) {
                 org.json.JSONObject f = files.getJSONObject(i);
-                if (g.isFile(f.getString("name"))) return g.release(f.getString("browser_download_url"), f.getLong("size"), f.optString("digest"));
+                if (g.isFile(f.getString("name"), abi)) return g.release(f.getString("browser_download_url"), f.getLong("size"), f.optString("digest"));
             }
         } catch (org.json.JSONException e) { throw new IOException(e); }
         throw new IOException("No file for Android in the newest release");

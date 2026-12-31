@@ -57,7 +57,13 @@ public final class Screens {
     public void home() { over = null; while (open.size() > 1) open.pop(); ui.newPage(); }
     public Page page() { return open.peek(); }
     public boolean atHome() { return open.size() == 1 && over == null; }
-    public void welcome() { over = home.new Welcome(); }
+    /** The line under the last hello, which the voice says as well. */
+    public String hello;
+    public void welcome() {
+        hello = Hello.pick(m, new java.util.Random(), m.book.get("hello", ""));
+        m.book.set("hello", hello);
+        over = home.new Welcome(hello);
+    }
     public void takeBreak(long hours) { over = home.new Break(hours); }
     public void takePhone() { over = home.new Phone(); }
     public void setup() { home(); open(setup.new First()); }

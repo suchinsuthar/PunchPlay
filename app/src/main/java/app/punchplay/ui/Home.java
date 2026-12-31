@@ -51,7 +51,7 @@ final class Home extends Screens.Page {
         Book b = s.book();
         double left = b.left(), share = left / Book.TANK;
         boolean low = left < Book.RESERVE;
-        u.gauge(DX, DY, SIZE, Double.isNaN(left) ? 0 : share, TANK, 3, low ? c.alert : Theme.ACCENT, 0);
+        u.gauge(DX, DY, SIZE, Double.isNaN(left) ? 0 : share, TANK, 3, c.fuel(share), 0);
         if (!u.p.car(DX - 128, 232, 256, 152)) u.icon("car", DX - 70, 234, 140, 1.4f, c.ink);
         if (Double.isNaN(left)) {
             mid("Hi " + s.m.driver(), 444, 56, 66, true, c.ink);
@@ -73,6 +73,7 @@ final class Home extends Screens.Page {
         if (low) square(L + LW - 140, R5, 140, "nav", "Pump", Theme.ACCENT, Theme.ON_ACCENT, "Pump", () -> s.m.go(Do.SEARCH, "petrol pump"));
     }
 
+    private boolean danger;
     private void driving() {
         clock();
         Ui u = s.ui;
@@ -81,9 +82,16 @@ final class Home extends Screens.Page {
         if (Math.abs(target() - shown) < .4) shown = target();
         int limit = s.m.limit();
         boolean over = limit > 0 && s.m.kmh > limit;
-        u.gauge(DX, DY + 26, SIZE, shown / 160, SPEEDS, 4, over ? c.alert : Theme.ACCENT, limit / 160.0);
-        mid(Double.isNaN(s.m.kmh) ? "–" : String.valueOf(Math.round(shown)), 296, 176, 160, true, over ? c.alert : c.ink);
-        mid(Double.isNaN(s.m.kmh) ? "Looking for GPS" : over ? "Over " + limit + " km/h" : "km/h", 466, 36, 46, over, over ? c.alert : c.soft);
+        danger = s.m.tooFast(danger);
+        if (danger) { // The whole gauge goes red.
+            u.c = Theme.DANGER;
+            u.tile(L, R1, LW, R5 - 14 - R1);
+        }
+        Theme g = u.c;
+        u.gauge(DX, DY + 26, SIZE, shown / 160, SPEEDS, 4, danger ? g.ink : c.speed(shown, limit), limit / 160.0);
+        mid(Double.isNaN(s.m.kmh) ? "–" : String.valueOf(Math.round(shown)), 296, shown < 99.5 ? 176 : 138, 160, true, over ? g.alert : g.ink);
+        mid(Double.isNaN(s.m.kmh) ? "Looking for GPS" : danger ? "Slow down" : over ? "Over " + limit + " km/h" : "km/h", 466, 36, 46, over || danger, over ? g.alert : g.soft);
+        u.c = c;
         // Petrol takes the place of the button, which stays shut on the road.
         double left = s.book().left();
         boolean low = left < Book.RESERVE;
@@ -93,7 +101,7 @@ final class Home extends Screens.Page {
         if (Double.isNaN(left)) { u.line("Add petrol when you stop", L + 100, R5 + 63, 27, 34, false, Pen.LEFT, c.soft, LW - 108); return; }
         if (low) { u.line("Tap to find a petrol pump", L + 100, R5 + 63, 27, 34, false, Pen.LEFT, c.ink, LW - 108); u.hit(L, R5, LW, ROW, "Pump", () -> s.m.go(Do.SEARCH, "petrol pump")); return; }
         u.p.box(L + 100, R5 + 76, LW - 128, 16, 4, c.track);
-        u.p.box(L + 100, R5 + 76, (float) ((LW - 128) * Math.min(1, left / Book.TANK)), 16, 4, Theme.ACCENT);
+        u.p.box(L + 100, R5 + 76, (float) ((LW - 128) * Math.min(1, left / Book.TANK)), 16, 4, c.fuel(left / Book.TANK));
     }
 
     // ---- Middle: weather, map, My Punch, radio ----
@@ -104,9 +112,10 @@ final class Home extends Screens.Page {
         boolean sky = !m.temp.isEmpty();
         float h = R2 - 14 - 24;
         u.tile(X, 24, W, h);
-        u.icon(m.skyIcon, X + 30, 24 + (h - 104) / 2, 104, 1.8f, Theme.ACCENT);
-        u.line(sky ? m.temp : "Weather", X + 160, sky ? 62 : 82, sky ? 84 : 40, sky ? 84 : 48, true, Pen.LEFT, c.ink, W - 166);
-        u.line(sky ? m.sky : m.location ? "Needs internet" : "Needs location", X + 162, sky ? 148 : 132, 26, 36, false, Pen.LEFT, c.soft, W - 166);
+        u.line(sky ? m.temp : "Weather", X + 26, sky ? 38 : 50, sky ? 84 : 42, sky ? 80 : 52, true, Pen.LEFT, c.ink, W - 120);
+        u.icon(m.skyIcon, X + W - 98, 44, 72, 1.8f, c.ink);
+        u.line(sky ? m.sky : m.location ? "Needs internet" : "Needs location", X + 28, sky ? 126 : 118, 32, 40, true, Pen.LEFT, sky ? c.ink : c.soft, W - 50);
+        if (sky && !m.air.isEmpty()) u.line(m.air, X + 28, 168, 28, 36, false, Pen.LEFT, c.soft, W - 50);
         u.hit(X, 24, W, h, "Weather", () -> { if (m.hours.isEmpty()) m.go(Do.WEATHER); else s.open(new Weather()); });
         // Map, and Android Auto beside it once there is an app for it
         h = R5 - 14 - R2;
@@ -138,36 +147,35 @@ final class Home extends Screens.Page {
         u.hit(x, y, w, ROW, name, go);
     }
 
-    // ---- Right: music and shortcuts, the same beside every page. There the music is lower, for a way to the map and home ----
+    // ---- Right: music and shortcuts, the same beside every page. Only the row under the music differs ----
     void panel() {
         Ui u = s.ui;
         Theme c = u.c;
         Model m = s.m;
         float x = PX, w = PW, x2 = x + PHALF + 14;
         boolean song = !m.song.isEmpty(), d = m.driving, here = s.page() == this;
-        float bottom = here ? R4 - 14 : R3 - 14, y = here ? 156 : 122, h = here ? 172 : 104, my = here ? 356 : 240, mh = bottom - 16 - my;
+        float bottom = R3 - 14, y = 138, h = bottom - 18 - y, room = w - 24 - 108;
         u.tile(x, 24, w, bottom - 24);
-        u.outside(song ? m.song : m.music || !m.canSongs ? "Music" : "Music buttons", x + 24, here ? 42 : 34, here ? 42 : 38, here ? 50 : 44, true, Pen.LEFT, c.ink, w - 44);
-        u.outside(song ? (m.player.isEmpty() ? "Playing" : (m.playing ? "Playing from " : "Paused in ") + m.player) : !m.canSongs && m.playing ? "Playing" : m.music || !m.canSongs ? "Paused" : "Tap to show the song", x + 24, here ? 94 : 78, 27, 34, false, Pen.LEFT, c.soft, w - 44);
-        u.hit(x, 24, w, y - 30, "Song", () -> { if (m.music || !m.canSongs) m.go(Do.OPEN, "3"); else m.go(Do.ALLOW_MUSIC); });
-        float side = 124, big = here ? 84 : 66, small = here ? 66 : 56;
-        u.icon("prev", x + side / 2 - small / 2, y + (h - small) / 2, small, 0, c.ink);
+        u.outside(song ? m.song : m.music || !m.canSongs ? "Music" : "Music buttons", x + 24, 40, 40, 46, true, Pen.LEFT, c.ink, room);
+        u.outside(song ? (m.player.isEmpty() ? "Playing" : (m.playing ? "Playing from " : "Paused in ") + m.player) : !m.canSongs && m.playing ? "Playing" : m.music || !m.canSongs ? "Paused" : "Tap to show the song", x + 24, 86, 27, 34, false, Pen.LEFT, c.soft, room);
+        u.hit(x, 24, w - 100, y - 30, "Song", () -> { if (m.music || !m.canSongs) m.go(Do.OPEN, "3"); else m.go(Do.ALLOW_MUSIC); });
+        // Mute. It turns dark while the sound is off, so that nobody wonders.
+        u.p.box(x + w - 96, 40, 80, 80, 10, m.muted ? c.ink : c.bg);
+        u.icon("speaker", x + w - 79, 57, 46, 0, m.muted ? c.bg : c.ink);
+        u.icon(m.muted ? "cross" : "waves", x + w - 79, 57, 46, 2, m.muted ? c.bg : c.ink);
+        u.hit(x + w - 100, 28, 96, 98, m.muted ? "Sound on" : "Mute", () -> m.go(Do.MUTE));
+        float side = 124;
+        u.icon("prev", x + side / 2 - 34, y + (h - 68) / 2, 68, 0, c.ink);
         u.hit(x + 4, y, side - 4, h, "Previous song", () -> m.go(Do.PREVIOUS));
         u.p.box(x + side, y, w - 2 * side, h, 12, c.bg);
-        u.icon(m.playing ? "pause" : "play", x + w / 2 - big / 2, y + (h - big) / 2, big, 0, c.ink);
+        u.icon(m.playing ? "pause" : "play", x + w / 2 - 44, y + (h - 88) / 2, 88, 0, c.ink);
         u.hit(x + side, y, w - 2 * side, h, "Play or pause", () -> m.go(Do.PLAY));
-        u.icon("next", x + w - side / 2 - small / 2, y + (h - small) / 2, small, 0, c.ink);
+        u.icon("next", x + w - side / 2 - 34, y + (h - 68) / 2, 68, 0, c.ink);
         u.hit(x + w - side, y, side - 4, h, "Next song", () -> m.go(Do.NEXT));
-        // Mute belongs to the music. It turns dark while the sound is off, so that nobody wonders.
-        String mute = m.muted ? "Sound on" : "Mute";
-        int back = m.muted ? c.ink : c.bg, ink = m.muted ? c.bg : c.ink;
-        float tw = 58 + u.p.width(mute, 32, true), mx = x + (w - tw) / 2;
-        u.p.box(x + 16, my, w - 32, mh, 10, back);
-        u.icon("speaker", mx, my + (mh - 42) / 2, 42, 0, ink);
-        u.icon(m.muted ? "cross" : "waves", mx, my + (mh - 42) / 2, 42, 2, ink);
-        u.line(mute, mx + 58, my, 32, mh, true, Pen.LEFT, ink, 260);
-        u.hit(x + 16, my, w - 32, mh, mute, () -> m.go(Do.MUTE));
-        if (!here) {
+        if (here) {
+            square(x, R3, PHALF, d ? "lock" : "chart", "Report", c.panel, d ? c.soft : c.ink, "Report", () -> { if (d) m.say("The report opens when you stop"); else s.mine.enter(2); });
+            square(x2, R3, PHALF, d ? "lock" : "engine", "Engine", c.panel, d ? c.soft : c.ink, "Engine", () -> { if (d) m.say("Engine opens when you stop"); else s.mine.enter(4); });
+        } else {
             square(x, R3, PHALF, "nav", "Map", c.panel, c.ink, "Map", () -> m.go(Do.MAP));
             square(x2, R3, PHALF, "home", "Home", c.panel, c.ink, "Home", s::home);
         }
@@ -187,9 +195,9 @@ final class Home extends Screens.Page {
             Theme c = u.c;
             s.head("Weather", 24, 500);
             u.tile(24, 114, Screens.WIDE, 220);
-            u.icon(s.m.skyIcon, 64, 154, 140, 1.8f, Theme.ACCENT);
+            u.icon(s.m.skyIcon, 64, 154, 140, 1.8f, s.ui.c.ink);
             u.line(s.m.temp, 240, 140, 120, 120, true, Pen.LEFT, c.ink, 400);
-            u.line(s.m.sky, 244, 262, 36, 44, false, Pen.LEFT, c.soft, 600);
+            u.line(s.m.air.isEmpty() ? s.m.sky : s.m.sky + ". " + s.m.air, 244, 262, 36, 44, false, Pen.LEFT, c.soft, 600);
             int n = Math.min(6, s.m.hours.size());
             float w = (Screens.WIDE - 14 * (n - 1f)) / Math.max(1, n);
             for (int i = 0; i < n; i++) {
@@ -197,7 +205,7 @@ final class Home extends Screens.Page {
                 float x = 24 + i * (w + 14);
                 u.tile(x, 348, w, 378);
                 u.line(h.time, x + w / 2, 372, 32, 40, true, Pen.CENTRE, c.ink, w - 10);
-                u.icon(h.icon, x + w / 2 - 45, 434, 90, 1.8f, Theme.ACCENT);
+                u.icon(h.icon, x + w / 2 - 45, 434, 90, 1.8f, u.c.ink);
                 u.line(h.temp, x + w / 2, 550, 60, 70, true, Pen.CENTRE, c.ink, w - 10);
                 u.line(h.note, x + w / 2, 636, 24, 40, false, Pen.CENTRE, c.soft, w - 4);
             }
@@ -237,12 +245,11 @@ final class Home extends Screens.Page {
     }
 
     // ---- Above the home screen ----
-    private void band(boolean lit) {
+    private void band() {
         Theme c = Theme.NIGHT;
         Pen p = s.ui.p;
-        p.box(0, 0, Ui.W, Ui.H, 0, c.bg);
+        p.fill(c.bg);
         p.arc(640, 870, 815, 205, 130, 26, c.track);
-        if (lit) p.arc(640, 870, 815, 205, (float) (84 * grow()), 26, Theme.ACCENT);
         for (int i = 0; i <= 60; i++) {
             double a = Math.toRadians(205 + i * 130 / 60.0);
             boolean big = i % 5 == 0;
@@ -251,26 +258,60 @@ final class Home extends Screens.Page {
         }
     }
     private long since;
-    /** From 0 to 1 in the first second and a half. */
-    private double grow() { double t = Math.min(1, (System.nanoTime() - since) / 1.5e9); return still ? 1 : 1 - Math.pow(1 - t, 3); }
-    /** For the pictures in the tests. */
-    static boolean still;
+    /** For the pictures in the tests: where the hand of the welcome stands. */
+    static double still = Double.NaN;
 
+    /** Like switching on a car: the hand goes from 0 to the end and back to 0. */
     final class Welcome extends Screens.Page {
-        Welcome() { since = System.nanoTime(); }
+        /** The dial: its middle lies below the car, and both its ends are on the screen. */
+        private static final int CX = 640, CY = 668, R = 611, FROM = 201, WIDE = 138;
+        private final String line;
+        private long from;
+        Welcome(String line) { this.line = line; }
         @Override boolean parkedOnly() { return false; }
-        @Override int every() { return grow() < 1 ? 33 : 300; }
+        /** Seconds since the first picture. A stereo that is still waking up misses nothing. */
+        private double time() { return from == 0 ? 0 : (System.nanoTime() - from) / 1e9; }
+        @Override int every() { return time() < SWEEP ? 20 : 300; }
+        private void hand(double share, float r1, float r2, float thick, int colour) {
+            double a = Math.toRadians(FROM + WIDE * share), cos = Math.cos(a), sin = Math.sin(a);
+            s.ui.p.line((float) (CX + r1 * cos), (float) (CY + r1 * sin), (float) (CX + r2 * cos), (float) (CY + r2 * sin), thick, thick < 60, colour);
+        }
         @Override void draw() {
-            if (System.nanoTime() - since > 5_000_000_000L || s.m.driving) { s.over = null; return; }
+            if (from == 0) from = System.nanoTime();
+            if (time() > 5.5 || s.m.driving) { s.over = null; return; }
             Theme c = Theme.NIGHT;
             Ui u = s.ui;
-            band(true);
-            if (!u.p.car(350, 156, 580, 346)) u.icon("car", 500, 190, 280, 1.2f, c.ink);
-            u.outside("Hi " + s.m.driver(), 640, 514, 108, 116, true, Pen.CENTRE, c.ink, 1200);
-            int h = s.m.now().getHour();
-            u.line(h < 4 ? "Drive safely" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening", 640, 634, 38, 46, false, Pen.CENTRE, c.soft, 900);
+            double at = Double.isNaN(still) ? sweep(time()) : still;
+            u.p.fill(c.bg);
+            u.p.arc(CX, CY, R, FROM, WIDE, 24, c.track);
+            // Green where it is slow, red where it is fast, as far as the hand has come.
+            int parts = 46;
+            for (int i = 0; i < parts && (double) i / parts < at; i++) {
+                double w = Math.min(1.0 / parts, at - (double) i / parts);
+                u.p.arc(CX, CY, R, (float) (FROM + WIDE * (double) i / parts), (float) (WIDE * w + (i < parts - 1 && w * parts > .999 ? .15 : 0)), 24, c.level(1 - (double) i / (parts - 1)));
+            }
+            for (int i = 0; i <= 32; i++) {
+                boolean big = i % 4 == 0;
+                double a = Math.toRadians(FROM + WIDE * i / 32.0), cos = Math.cos(a), sin = Math.sin(a);
+                float r = big ? 552 : 570;
+                u.p.line((float) (CX + 590 * cos), (float) (CY + 590 * sin), (float) (CX + r * cos), (float) (CY + r * sin), big ? 7 : 4, false, big ? c.ink : c.minor);
+                if (!big) continue;
+                a += Math.toRadians(i == 0 ? 4.6 : i == 32 ? -4.6 : 0); // The hand rests at 0 and must not cover it.
+                u.p.text(String.valueOf(i * 5), (float) (CX + 519 * Math.cos(a)), (float) (CY + 519 * Math.sin(a)) + 11, 32, true, Pen.CENTRE, c.soft);
+            }
+            hand(at, 380, 588, 26, 0x33F06A1D);
+            for (int i = 0; i < 8; i++) hand(at, 380 + i * 26, 406 + i * 26, 15 - i * 1.3f, Theme.ACCENT);
+            if (!u.p.car(395, 186, 490, 300)) u.icon("car", 510, 206, 260, 1.2f, c.ink);
+            u.outside("Hi " + s.m.driver(), 640, 506, 108, 116, true, Pen.CENTRE, c.ink, 1200);
+            u.line(line, 640, 630, 42, 52, false, Pen.CENTRE, c.soft, 860);
             u.button("Skip", 1096, 654, 160, 72, 30, c.panel, c.ink, () -> s.over = null);
         }
+    }
+    private static final double SWEEP = 2.8;
+    /** Where the hand is after so many seconds: a moment of rest, up to the end, and back to rest. */
+    static double sweep(double seconds) {
+        double t = (seconds - .3) / (SWEEP - .3);
+        return t <= 0 || t >= 1 ? 0 : (1 - Math.cos(2 * Math.PI * t)) / 2;
     }
 
     final class Phone extends Screens.Page {
@@ -280,7 +321,7 @@ final class Home extends Screens.Page {
             if (System.nanoTime() - since > 20_000_000_000L || s.m.driving) { s.over = null; return; }
             Theme c = Theme.NIGHT;
             Ui u = s.ui;
-            band(false);
+            band();
             u.p.box(540, 176, 200, 300, 34, c.panel);
             u.p.frame(545, 181, 190, 290, 29, 10, c.ink);
             u.icon("bt", 585, 271, 110, 2, Theme.ACCENT);
@@ -298,7 +339,7 @@ final class Home extends Screens.Page {
             if (System.nanoTime() - since > 60_000_000_000L) { s.over = null; return; }
             Theme c = s.ui.c;
             Ui u = s.ui;
-            u.p.box(0, 0, Ui.W, Ui.H, 0, 0x9E14110F);
+            u.p.fill(0x9E14110F);
             u.p.box(240, 165, 800, 420, 12, c.panel);
             u.p.circle(355, 280, 75, Theme.ACCENT);
             u.icon("cup", 309, 234, 92, 1.8f, Theme.ON_ACCENT);

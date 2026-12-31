@@ -65,7 +65,7 @@ public final class PhonePictures {
         both("p-settings", m -> {}, "Settings");
         both("p-settings-update", m -> { m.newer = "1.3.0"; m.car = null; m.reminders = false; }, "Settings", "scroll 300");
         both("p-pair", m -> m.car = null, "Settings", "The car");
-        both("p-pair-looking", m -> { m.car = null; m.looking = true; m.note = "Open Settings, Phone on the stereo and tap Pair a phone"; }, "Settings", "The car");
+        both("p-pair-looking", m -> { m.car = null; m.looking = true; m.note = "On the stereo open Settings, Connections, PunchPlay Phone and tap Pair a phone"; }, "Settings", "The car");
         both("p-pair-digits", m -> { m.car = null; m.digits = "408215"; }, "Settings", "The car");
         both("p-pair-wait", m -> { m.car = null; m.digits = "408215"; m.confirmed = true; }, "Settings", "The car");
         both("p-said", m -> m.say("Saved: 16.3 km per litre"));

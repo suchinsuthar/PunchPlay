@@ -23,6 +23,8 @@ public final class Sky {
         return (int) Math.max(1, Math.round(Math.max(Double.isNaN(a) ? 0 : sub(a, PM25), Double.isNaN(b) ? 0 : sub(b, PM10))));
     }
 
+    public static String air(int aqi) { return aqi <= 50 ? "good" : aqi <= 100 ? "fair" : aqi <= 200 ? "moderate" : aqi <= 300 ? "poor" : aqi <= 400 ? "very poor" : "severe"; }
+
     private static double average(double[] hours) {
         double sum = 0;
         int n = 0;
@@ -30,12 +32,25 @@ public final class Sky {
         return n < 16 ? Double.NaN : sum / n;
     }
 
+    /** c: the code of the World Meteorological Organization that weather services use. */
     public static String word(int c) {
-        return c <= 1 ? "Clear" : c == 2 ? "Some cloud" : c == 3 ? "Cloudy" : c <= 48 ? "Misty" : c <= 57 ? "Drizzle" : c <= 67 ? "Rain" : c <= 77 ? "Snow" : c <= 82 ? "Rain" : c <= 86 ? "Snow" : "Storm";
+        return c <= 1 ? "Clear" : c == 2 ? "Some cloud" : c == 3 ? "Cloudy" : c <= 48 ? "Foggy" : c <= 55 ? "Drizzle" : c <= 57 ? "Icy rain" : c <= 63 ? "Rain" : c == 65 ? "Heavy rain" : c <= 67 ? "Icy rain" : c <= 77 ? "Snow" : c <= 81 ? "Showers" : c == 82 ? "Heavy rain" : c <= 86 ? "Snow" : c == 95 || c == 97 ? "Storm" : "Hail";
     }
 
     public static String icon(int c, boolean day) {
-        return c <= 1 ? (day ? "sun" : "moon") : c <= 3 ? "cloud" : c <= 48 ? "fog" : c >= 95 ? "storm" : c >= 71 && c <= 77 || c == 85 || c == 86 ? "snow" : "rain";
+        return c <= 1 ? (day ? "sun" : "moon") : c == 2 ? (day ? "partly" : "partly night") : c == 3 ? "cloudy" : c <= 48 ? "fog" : c <= 55 ? "drizzle" : c <= 57 ? "sleet" : c <= 63 ? "rain" : c == 65 ? "heavy rain" : c <= 67 ? "sleet" : c <= 77 ? "snow" : c <= 81 ? (day ? "showers" : "rain") : c == 82 ? "heavy rain" : c <= 86 ? "snow" : c == 95 || c == 97 ? "storm" : "hail";
+    }
+
+    public static final int WINDY = 40;
+    /** What an hour looks like in words and as an icon. sight in metres, wind in km/h, chance of rain in per cent. */
+    public static String[] look(int c, boolean day, double sight, double wind, int chance) {
+        if (sight < 500) return new String[] {"fog", "Foggy"};
+        String icon = icon(c, day), word = word(c);
+        boolean dry = c <= 48;
+        if (dry && chance >= 50) { icon = day ? "showers" : "rain"; word = "Rain"; }
+        else if (c <= 3 && wind >= WINDY) { icon = "wind"; word = "Windy"; }
+        if (chance >= 20 && !word.equals("Windy")) word = (icon.equals("snow") ? "Snow " : icon.equals("storm") ? "Storm " : icon.equals("hail") ? "Hail " : "Rain ") + chance + "%";
+        return new String[] {icon, word};
     }
 
     /** From the sun's height above the horizon. now: milliseconds since 1970. */

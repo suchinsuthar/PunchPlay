@@ -119,7 +119,7 @@ final class Inputs {
         Question(Screens s, String title, String text, String yes, Runnable go, String no, Runnable other) { this.s = s; this.title = title; this.text = text; this.yes = yes; this.go = go; this.no = no; this.other = other; }
         @Override void draw() {
             Ui u = s.ui;
-            u.p.box(0, 0, Ui.W, Ui.H, 0, 0x9E14110F);
+            u.p.fill(0x9E14110F);
             u.p.box(240, 185, 800, 380, 12, u.c.panel);
             u.line(title, 280, 217, 50, 60, true, Pen.LEFT, u.c.ink, 720);
             u.words(text, 280, 287, 30, 40, false, Pen.LEFT, u.c.soft, 720, 3);

@@ -102,7 +102,8 @@ final class Live extends Model {
     // ---- A clock that can be trusted: many stereos forget the time at every start ----
     private long gps;
     long millis() { return gps != 0 ? gps + SystemClock.elapsedRealtime() : System.currentTimeMillis(); }
-    private boolean clockSet() { return millis() >= Math.max(MADE, prefs.getLong("alive", 0) - 60000); }
+    /** GPS is always right. The stereo's own clock may be behind, or was once ahead: then it can't be compared with itself. */
+    private boolean clockSet() { return gps != 0 || System.currentTimeMillis() >= Math.max(MADE, prefs.getLong("alive", 0) - 60000); }
     @Override public LocalDateTime now() { return LocalDateTime.ofInstant(Instant.ofEpochMilli(millis()), ZoneId.systemDefault()); }
 
     // ---- Starting ----
@@ -133,7 +134,7 @@ final class Live extends Model {
     }
     void hidden(Activity a) { if (top == a) { top = null; view = null; } save(); }
     boolean isFront(Activity a) { return top == a; }
-    private void welcome() { screens.home(); screens.welcome(); if (book.is("voice", false)) speak(false); }
+    private void welcome() { screens.home(); screens.welcome(); if (book.is("voice", true)) speak(false); }
 
     /** Looks again at what Android allows. */
     void allowed() {
@@ -175,7 +176,7 @@ final class Live extends Model {
     private Location last, anchor;
     private double gpsKmh = Double.NaN, gpsKm, waitKm, waitLitres;
     private long fixAt = -99999, tickAt = -1, saveAt, weatherAt = -9999999, updateAt = -9999999, beepAt, pairAt;
-    private boolean tooFast;
+    private boolean tooFast, alarm;
 
     void fix(Location l) {
         if (l.getTime() > MADE) gps = l.getTime() - SystemClock.elapsedRealtime();
@@ -216,8 +217,14 @@ final class Live extends Model {
         // Too fast, a break, day or night
         int limit = limit();
         boolean over = limit > 0 && kmh > limit;
-        if (over && (!tooFast || t - beepAt > 15000)) { beepAt = t; beep(); }
+        boolean now100 = tooFast(alarm);
+        if (limit > 0 && now100 && (!alarm || t - beepAt > 6000)) {
+            beepAt = t;
+            alarm();
+            if (!alarm && top == null) notice(3, "speed", "Speed warning", "Slow down", "You are driving at " + Math.round(kmh) + " km/h", 8000);
+        } else if (over && (!tooFast || t - beepAt > 15000)) { beepAt = t; beep(); }
         tooFast = over;
+        alarm = now100;
         if (pause.tick(t, kmh >= 3) && book.is("break", true)) takeBreak(pause.minutes() / 60);
         double lat = prefs.getFloat("lat", 99), lon = prefs.getFloat("lon", 999);
         int hour = now().getHour();
@@ -227,21 +234,28 @@ final class Live extends Model {
         if (!media.allowed && a.isMusicActive() != playing) heard(); // Nobody tells us when the music starts or stops.
         // The internet, now and then
         if (t - weatherAt > 30 * 60000 && lat < 90 && online()) { weatherAt = t; fetchWeather(lat, lon, false); }
-        if (t - updateAt > 60 * 60000 && online() && clockSet() && millis() - prefs.getLong("looked", 0) > 86400000L) { updateAt = t; findUpdates(false); }
+        if (t - updateAt > 60 * 60000 && online() && clockSet() && millis() - prefs.getLong("looked", 0) > 86400000L) { updateAt = t; findUpdates(false); findGood(); }
         if (screens.atHome()) changed();
     }
 
     private void takeBreak(long hours) {
         if (top != null) { screens.takeBreak(hours); beep(); changed(); return; }
         // A map is in front: a short notice above it, and the map stays.
-        NotificationManager n = c.getSystemService(NotificationManager.class);
-        n.createNotificationChannel(new NotificationChannel("break", "Break reminder", NotificationManager.IMPORTANCE_HIGH));
-        n.notify(2, new Notification.Builder(c, "break").setSmallIcon(R.drawable.ic_note).setContentTitle("Time for a break").setContentText("You have been driving for " + hours + " hours").setTimeoutAfter(60000).setAutoCancel(true).build());
+        notice(2, "break", "Break reminder", "Time for a break", "You have been driving for " + hours + " hours", 60000);
     }
 
-    private void beep() {
+    private void notice(int id, String channel, String name, String title, String text, long shown) {
+        NotificationManager n = c.getSystemService(NotificationManager.class);
+        n.createNotificationChannel(new NotificationChannel(channel, name, NotificationManager.IMPORTANCE_HIGH));
+        n.notify(id, new Notification.Builder(c, channel).setSmallIcon(R.drawable.ic_note).setContentTitle(title).setContentText(text).setTimeoutAfter(shown).setAutoCancel(true).build());
+    }
+
+    private void beep() { sound(ToneGenerator.TONE_PROP_BEEP2, 400, 80); }
+    /** Three beeps, louder than the usual one. */
+    private void alarm() { sound(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 800, 100); }
+    private void sound(int tone, int length, int loud) {
         disk.execute(() -> {
-            try { ToneGenerator g = new ToneGenerator(AudioManager.STREAM_MUSIC, 80); g.startTone(ToneGenerator.TONE_PROP_BEEP2, 400); SystemClock.sleep(500); g.release(); } catch (RuntimeException e) { /* No free sound channel. */ }
+            try { ToneGenerator g = new ToneGenerator(AudioManager.STREAM_MUSIC, loud); g.startTone(tone, length); SystemClock.sleep(length + 100); g.release(); } catch (RuntimeException e) { /* No free sound channel. */ }
         });
     }
 
@@ -314,7 +328,7 @@ final class Live extends Model {
     private void findApps() {
         List<AppItem> l = finder.list();
         java.util.Set<String> p = finder.packages();
-        main.post(() -> { apps = l; have = p; findAuto(); });
+        main.post(() -> { apps = l; have = p; findAuto(); countUpdates(); });
     }
     /** Which app shows the phone's Android Auto, if any. */
     private void findAuto() {
@@ -325,6 +339,18 @@ final class Live extends Model {
     }
 
     /** Fetches a recommended app from its maker and lets Android install it. */
+    /** The newest version of each recommended app, as its maker names it on GitHub. */
+    private final java.util.Map<String, String> tags = new java.util.concurrent.ConcurrentHashMap<>();
+    private long goodAt = -9999999;
+    private void findGood() {
+        if (!online() || SystemClock.elapsedRealtime() - goodAt < 3600000) return;
+        goodAt = SystemClock.elapsedRealtime();
+        java.util.Set<String> here = have;
+        net.execute(() -> {
+            for (Good g : Good.values()) if (here.contains(g.id)) try { tags.put(g.id, Updater.tag(g)); } catch (IOException | RuntimeException e) { /* Next time. */ }
+            main.post(this::countUpdates);
+        });
+    }
     private void get(Good g) {
         if (getting.containsKey(g.id)) return;
         if (!online()) { say("This needs internet, for example your phone's hotspot"); return; }
@@ -469,7 +495,7 @@ final class Live extends Model {
 
     private void weather(String s) {
         if (s.isEmpty()) return;
-        try { WeatherFetch w = WeatherFetch.read(s); temp = w.temp; sky = w.sky; skyIcon = w.icon; hours.clear(); hours.addAll(w.hours); } catch (org.json.JSONException | RuntimeException e) { /* Fetched again soon. */ }
+        try { WeatherFetch w = WeatherFetch.read(s); temp = w.temp; sky = w.sky; air = w.air; skyIcon = w.icon; hours.clear(); hours.addAll(w.hours); } catch (org.json.JSONException | RuntimeException e) { /* Fetched again soon. */ }
         changed();
     }
     private void fetchWeather(double lat, double lon, boolean asked) {
@@ -493,6 +519,9 @@ final class Live extends Model {
         });
     }
     void countUpdates() {
+        java.util.Set<String> behind = new java.util.HashSet<>();
+        for (Good g : Good.values()) { String tag = tags.get(g.id); if (tag != null && Good.newer(tag, Installer.version(c, g.id))) behind.add(g.id); }
+        old = behind;
         List<Update> out = new ArrayList<>();
         for (Updates.App a : known) {
             Update u = new Update();
@@ -522,10 +551,14 @@ final class Live extends Model {
     // ---- The voice ----
     private TextToSpeech voice;
     private void speak(boolean asked) {
-        String s = "Hi " + driver();
+        int h = now().getHour();
+        String s = "Hi " + driver() + ". " + (h < 4 ? "Drive safely." : h < 12 ? "Good morning." : h < 17 ? "Good afternoon." : "Good evening.") + (screens.hello == null ? "" : " " + screens.hello + (screens.hello.matches(".*[.?!]") ? "" : "."));
         if (voice != null) { voice.speak(s, TextToSpeech.QUEUE_FLUSH, null, "hi"); return; }
         voice = new TextToSpeech(c, ok -> main.post(() -> {
-            if (ok == TextToSpeech.SUCCESS && voice != null) { voice.setLanguage(new Locale("en", "IN")); voice.speak(s, TextToSpeech.QUEUE_FLUSH, null, "hi"); } else { voice = null; if (asked) say("This stereo has no voice installed"); }
+            if (ok != TextToSpeech.SUCCESS || voice == null) { voice = null; if (asked) say("This stereo has no voice installed"); return; }
+            // An Indian voice if there is one, else any English one, else whatever the stereo speaks.
+            for (Locale l : new Locale[] {new Locale("en", "IN"), Locale.UK, Locale.US}) if (voice.setLanguage(l) >= TextToSpeech.LANG_AVAILABLE) break;
+            if (voice.speak(s, TextToSpeech.QUEUE_FLUSH, null, "hi") != TextToSpeech.SUCCESS && asked) say("The stereo's voice doesn't work");
         }));
     }
 
@@ -578,8 +611,9 @@ final class Live extends Model {
             case FIND_UPDATES: if (online()) findUpdates(true); else { updateNote = "No internet. Turn on the hotspot of your phone and try again"; changed(); } break;
             case UPDATE: update(with); break;
             case SETTINGS: show(new Intent(Settings.ACTION_SETTINGS), "Android's settings don't open"); break;
-            case SPEAK: if (book.is("voice", false)) speak(true); break;
+            case SPEAK: if (book.is("voice", true)) speak(true); break;
             case CAR_PHOTO: if (!storage) { go(Do.ALLOW_STORAGE); break; } disk.execute(() -> { if (Files.loadCar(c)) { firstCar(); say("New car photo"); } else say("No car.png found on USB or in the folder PunchPlay"); }); break;
+            case FIND_GOOD: findGood(); break;
             case GET: { Good g = Good.of(with); if (g == Good.AMARADIO) book.set("app " + RADIO, (String) null); if (g != null) get(g); break; }
             case OPEN_APP: { Intent i = finder.launch(with); if (i != null) show(i, "This app doesn't open"); break; }
             case PAIR: pairing = true; pairAt = SystemClock.elapsedRealtime(); phoneLink.listen(); break;

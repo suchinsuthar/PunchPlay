@@ -110,7 +110,7 @@ public final class Sync {
     private static void status(int s) throws IOException {
         if (s == UNKNOWN) throw new Refused("The stereo doesn't know this phone. Pair them again");
         if (s == OTHER_VERSION) throw new Refused("Update PunchPlay on the phone and on the stereo");
-        if (s == NOT_PAIRING) throw new Refused("Open Settings, Phone on the stereo and tap Pair a phone");
+        if (s == NOT_PAIRING) throw new Refused("On the stereo open Settings, Connections, PunchPlay Phone and tap Pair a phone");
         if (s != OK) throw new IOException("Not PunchPlay");
     }
 

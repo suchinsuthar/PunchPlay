@@ -14,7 +14,7 @@ final class Setup {
     Setup(Screens s) { this.s = s; }
 
     // ---- Rows with a button at the end ----
-    private float at;
+    private float at, gap = 12;
     private void row(String title, String text, String act, int look, Runnable go) { row(title, title, text, act, look, go); }
     private void row(String name, String title, String text, String act, int look, Runnable go) {
         Ui u = s.ui;
@@ -22,11 +22,12 @@ final class Setup {
         float h = 88;
         if (u.shows(at, h)) {
             u.tile(X, at, W, h);
+            u.hit(X, at, W, h, name, go);
             u.line(title, X + 24, at + 9, 32, 38, true, Pen.LEFT, c.ink, W - 260);
             u.outside(text, X + 24, at + 46, 27, 32, false, Pen.LEFT, c.soft, W - 250);
             u.button(name, act, X + W - 210, at + 10, 196, 68, 29, look == 2 ? Theme.ACCENT : look == 1 ? c.ink : c.bg, look == 2 ? Theme.ON_ACCENT : look == 1 ? c.bg : c.ink, go);
         }
-        at += h + 12;
+        at += h + gap;
     }
     private void flip(String title, String text, String key, boolean otherwise) {
         boolean on = s.book().is(key, otherwise);
@@ -40,48 +41,82 @@ final class Setup {
         s.open(new Inputs.Number(s, "Odometer", "km", "The total km on your car's own meter. PunchPlay keeps it up to date from here on.", Double.isNaN(b.odometer) ? "" : String.valueOf(Math.round(b.odometer)), 7, false, false, n -> { if (n > 0) { b.odometer = n; s.saved(); if (then != null) then.run(); } }));
     }
 
-    // ---- Settings ----
+    // ---- Settings: one list, with a heading above each group ----
+    private void heading(String icon, String t) {
+        Ui u = s.ui;
+        at += 14;
+        if (u.shows(at, 60)) {
+            u.icon(icon, X + 10, at + 12, 34, 2, u.c.ink);
+            u.line(t, X + 58, at, 32, 58, true, Pen.LEFT, u.c.ink, 600);
+        }
+        at += 62;
+    }
+    private boolean ready() { Model m = s.m; return m.location && m.storage && (m.music || !m.canSongs) && m.home && !Double.isNaN(s.book().odometer); }
+    private boolean news() { for (Model.Update v : s.m.updates) if (v.newer) return true; return false; }
+
     final class Settings extends Screens.Page {
-        private int rows = 20;
+        private float length = 2700;
         @Override void draw() {
             Ui u = s.ui;
             Model m = s.m;
             Book b = s.book();
             s.head("Settings", X, 400);
             u.line("PunchPlay " + m.version, X + W - 8, 24, 28, 76, false, Pen.RIGHT, u.c.soft, 300);
-            float first = at = u.list(X, 114, W, 612, rows * 100 - 12);
+            float first = at = u.list(X, 114, W, 612, length);
+            gap = 4;
+            at -= 14; // No room above the first heading.
+            // What waits for the driver comes first.
+            if (!ready() || news() || !m.old.isEmpty()) {
+                heading("warn", "Needs you");
+                if (!ready()) row("Finish setting up", "Get ready", "Some things need your OK", "Open", 2, () -> s.open(new First()));
+                if (news()) row("New version", "PunchPlay updates", "Something new is ready", "Open", 2, () -> s.open(new Updates()));
+                if (!m.old.isEmpty()) row("New app versions", "Good apps", "New versions are ready", "Open", 2, () -> s.open(new Apps()));
+            }
+
+            heading("car", "My car");
             row("Your name", "Shown when the car starts", m.driver(), 0, () -> s.open(new Inputs.Word(s, "Your name", m.driver(), 14, true, n -> { b.set("driver", n.isEmpty() ? null : n); s.saved(); })));
-            boolean ready = m.location && m.storage && (m.music || !m.canSongs) && m.home && !Double.isNaN(b.odometer);
-            row("Get ready", ready ? "Everything is allowed" : "Some things need your OK", "Open", ready ? 0 : 2, () -> s.open(new First()));
-            String look = b.get("theme", "auto");
-            row("Look", look.equals("auto") ? "Light by day, dark at night" : "Always the same", look.equals("auto") ? "Auto" : look.equals("day") ? "Light" : "Dark", 0, () -> { b.set("theme", look.equals("auto") ? "day" : look.equals("day") ? "night" : "auto"); s.saved(); });
-            row("Good apps", "Videos, music and Android Auto, with one tap", "Open", 0, () -> s.open(new Apps()));
-            row("Android Auto", m.auto == null ? "Maps, music and calls from an Android phone" : m.autoLive ? "A phone is connected" : "Opens " + m.auto, m.auto == null ? "Set up" : "Open", 0, s::autoPage);
+            row("Car photo", "Finds car.png on a USB stick", "Load", 0, () -> m.go(Do.CAR_PHOTO));
             row("Odometer", "What your car's meter shows", Screens.whole(b.odometer, " km"), 0, () -> odometer(null));
-            int l = m.limit();
-            row("Speed warning", "Turns red and beeps", l == 0 ? "Off" : l + " km/h", 0, () -> { int[] all = {0, 60, 70, 80, 90, 100, 120}; int n = 0; for (int i = 0; i < all.length; i++) if (all[i] == l) n = (i + 1) % all.length; b.set("limit", String.valueOf(all[n])); s.saved(); });
-            row("OBD plug", m.plug == Model.NO_PLUG ? "Not chosen yet" : m.plug == Model.READY ? "Connected" : m.plugName, "Open", 0, () -> { s.open(s.engine.new Plug()); });
-            row("Phone", m.phones.isEmpty() ? "Add petrol on your phone too" : m.phones.get(0)[2], m.phones.isEmpty() ? "Set up" : "Open", 0, () -> s.open(new Phone()));
-            flip("Break reminder", "One popup after 2 hours", "break", true);
-            flip("Take your phone", "When you switch the car off", "take phone", true);
-            row("Welcome screen", "Hi " + m.driver() + ", when the car starts", "Try it", 0, () -> { s.home(); s.welcome(); m.go(Do.SPEAK); });
-            flip("Welcome voice", "Says hello when the car starts", "voice", false);
-            flip("Start with the car", "Opens PunchPlay by itself", "boot", true);
             boolean pin = !b.get("pin", "").isEmpty();
             row("Lock My Punch", "Trips and costs need a PIN", pin ? "On" : "Off", pin ? 1 : 0, () -> {
                 if (pin) { b.set("pin", (String) null); s.unlocked = false; s.saved(); return; }
                 s.open(new Inputs.Number(s, "Choose a PIN", "", "Four digits. If you forget it, you can switch the lock off here in Settings.", "", 4, false, true, n -> { if (n < 1000) { m.say("A PIN has four digits and can't start with 0"); return; } b.set("pin", String.valueOf((int) n)); s.unlocked = true; s.saved(); }));
             });
+
+            heading("sun", "Start and look");
+            row("Get ready", ready() ? "Everything is allowed" : "Some things need your OK", "Open", 0, () -> s.open(new First()));
+            String look = b.get("theme", "auto");
+            row("Look", look.equals("auto") ? "Light by day, dark at night" : "Always the same", look.equals("auto") ? "Auto" : look.equals("day") ? "Light" : "Dark", 0, () -> { b.set("theme", look.equals("auto") ? "day" : look.equals("day") ? "night" : "auto"); s.saved(); });
+            row("Welcome screen", "Hi " + m.driver() + ", when the car starts", "Try it", 0, () -> { s.home(); s.welcome(); m.go(Do.SPEAK); });
+            boolean voice = b.is("voice", true);
+            row("Welcome voice", "Says hello when the car starts", voice ? "On" : "Off", voice ? 1 : 0, () -> { b.set("voice", !voice); s.saved(); m.go(Do.SPEAK); });
+            flip("Start with the car", "Opens PunchPlay by itself", "boot", true);
+
+            heading("gauge", "Driving");
+            int l = m.limit();
+            row("Speed warning", l == 0 ? "The gauge still changes colour" : "Red and a beep, an alarm from " + m.danger(), l == 0 ? "Off" : l + " km/h", 0, () -> { int[] all = {0, 60, 70, 80, 90, 100, 120}; int n = 0; for (int i = 0; i < all.length; i++) if (all[i] == l) n = (i + 1) % all.length; b.set("limit", String.valueOf(all[n])); s.saved(); });
+            flip("Break reminder", "One popup after 2 hours", "break", true);
+            flip("Take your phone", "When you switch the car off", "take phone", true);
+
+            heading("apps", "Apps and buttons");
+            row("Good apps", m.old.isEmpty() ? "Videos, music and Android Auto, with one tap" : "New versions are ready", "Open", 0, () -> s.open(new Apps()));
             for (int i = 0; i < Model.AUTO; i++) { int slot = i; row(Model.SLOTS[i] + " button", appName(i), "Change", 0, () -> s.chooseApp(slot)); }
-            row("Car photo", "Finds car.png on a USB stick", "Load", 0, () -> m.go(Do.CAR_PHOTO));
-            boolean news = false;
-            for (Model.Update v : m.updates) news |= v.newer;
-            row("Backup", m.backedUp == null ? "Not made yet" : Screens.moment(m.backedUp, m.now()), "Open", 0, () -> s.open(new Backup()));
-            row("PunchPlay updates", news ? "Something new is ready" : "You have version " + m.version, "Open", news ? 2 : 0, () -> s.open(new Updates()));
-            rows = Math.round((at - first) / 100);
+
+            heading("cast", "Connections");
+            row("PunchPlay Phone", m.phones.isEmpty() ? "Add petrol on your phone too" : m.phones.get(0)[2], m.phones.isEmpty() ? "Set up" : "Open", 0, () -> s.open(new Phone()));
+            row("Android Auto", m.auto == null ? "Maps, music and calls from an Android phone" : m.autoLive ? "A phone is connected" : "Opens " + m.auto, m.auto == null ? "Set up" : "Open", 0, s::autoPage);
+            row("OBD plug", m.plug == Model.NO_PLUG ? "Not chosen yet" : m.plug == Model.READY ? "Connected" : m.plugName, "Open", 0, () -> { s.open(s.engine.new Plug()); });
+
+            heading("disk", "Backup and updates");
+            row("Backup", m.backedUp == null ? "Not made yet" : "Last one: " + Screens.moment(m.backedUp, m.now()), "Open", 0, () -> s.open(new Backup()));
+            row("PunchPlay updates", news() ? "Something new is ready" : "You have version " + m.version, "Open", 0, () -> s.open(new Updates()));
+
+            gap = 12;
+            length = at - first + 8;
             u.endList();
         }
     }
+
     private String appName(int slot) { String id = s.book().get("app " + slot, ""); if (!id.isEmpty()) for (Model.AppItem a : s.m.apps) if (a.id.equals(id)) return a.name; return "Found by itself"; }
 
     // ---- Once, after installing ----
@@ -110,19 +145,24 @@ final class Setup {
     private void good(Good g) {
         Model m = s.m;
         Integer now = m.getting.get(g.id);
-        boolean have = m.have.contains(g.id);
-        row(g.title, g.what + (have ? "" : ". " + g.mb + " MB"), now != null ? now + "%" : have ? "Open" : "Install", have || now != null ? 0 : 2, () -> { if (now == null) m.go(have ? Do.OPEN_APP : Do.GET, g.id); });
+        boolean have = m.have.contains(g.id), old = have && m.old.contains(g.id);
+        row(g.title, old ? "A new version is ready" : g.what + (have ? "" : ". " + g.mb + " MB"), now != null ? now + "%" : old ? "Update" : have ? "Open" : "Install", now != null || have && !old ? 0 : 2, () -> { if (now == null) m.go(have && !old ? Do.OPEN_APP : Do.GET, g.id); });
     }
 
     final class Apps extends Screens.Page {
+        private boolean looked;
         @Override int every() { return s.m.getting.isEmpty() ? 1000 : 400; }
         @Override void draw() {
             Ui u = s.ui;
             s.head("Good apps", X, 500);
-            at = u.list(X, 114, W, 612, Good.values().length * 100 + 188);
+            if (!looked) { looked = true; s.m.go(Do.FIND_GOOD); }
+            at = u.list(X, 114, W, 612, Good.values().length * 100 + 178 + 160);
             for (Good g : Good.values()) good(g);
-            u.tile(X, at, W, 188);
-            u.words("Free, open-source apps. PunchPlay gets the newest version straight from the maker's GitHub project and checks the maker's signature. Android asks once more before it installs. This needs internet, for example your phone's hotspot.", X + 24, at + 16, 28, 39, false, Pen.LEFT, u.c.soft, W - 48, 4);
+            u.tile(X, at, W, 166);
+            u.words("If a video in PipePipe stops after a minute: open its Settings, Advanced, YouTube extraction endpoint, and choose MWEB. That is needed only once.", X + 24, at + 16, 28, 39, false, Pen.LEFT, u.c.ink, W - 48, 4);
+            at += 178;
+            u.tile(X, at, W, 160);
+            u.words("Free, open-source apps, straight from their makers on GitHub. PunchPlay checks the maker's signature, and Android asks once more. This needs internet.", X + 24, at + 16, 28, 39, false, Pen.LEFT, u.c.soft, W - 48, 4);
             u.endList();
         }
     }

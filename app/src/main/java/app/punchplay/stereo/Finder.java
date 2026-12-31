@@ -23,7 +23,7 @@ import java.util.regex.Pattern;
  */
 final class Finder {
     private static final String[][] FIRST = {
-        {}, {"com.ounben.amaradio", "com.ryolite.rydio"}, {"com.google.android.youtube", "org.schabi.newpipe", "org.videolan.vlc"},
+        {}, {"com.ounben.amaradio", "com.ryolite.rydio"}, {"InfinityLoop1309.NewPipeEnhanced", "com.google.android.youtube", "org.schabi.newpipe", "org.videolan.vlc"},
         {"com.spotify.music", "com.google.android.apps.youtube.music", "com.jio.media.jiobeats", "com.gaana", "com.metrolist.music", "org.oxycblt.auxio"},
         {"com.google.android.apps.maps", "com.google.android.apps.mapslite", "com.waze", "com.mmi.maps", "app.organicmaps", "net.osmand", "net.osmand.plus"},
         {"com.andrerinas.headunitrevived"},

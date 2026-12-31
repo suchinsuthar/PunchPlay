@@ -154,7 +154,7 @@ public final class PhoneScreens {
         // The tank
         double left = b.left(), share = left / Book.TANK;
         boolean low = left < Book.RESERVE;
-        ui.dial(W / 2, y + 270, 540, Double.isNaN(left) ? 0 : share, TANK, 3, low ? c.alert : Theme.ACCENT, 0);
+        ui.dial(W / 2, y + 270, 540, Double.isNaN(left) ? 0 : share, TANK, 3, c.fuel(share), 0);
         if (Double.isNaN(left)) { ui.line("Hello", W / 2, y + 190, 84, 100, true, Pen.CENTRE, c.ink, 400); ui.line("Add your first petrol", W / 2, y + 300, 28, 36, false, Pen.CENTRE, c.soft, 400); }
         else {
             ui.line(Screens.whole(left * b.average(), ""), W / 2, y + 160, 128, 130, true, Pen.CENTRE, low ? c.alert : c.ink, 420);
@@ -446,7 +446,7 @@ public final class PhoneScreens {
                 }
                 return;
             }
-            String[] t = {"Turn on this phone's hotspot and join it on the stereo. The same Wi-Fi for both works too.", "On the stereo open Settings, Phone, and tap Pair a phone.", "Then tap the button below. Both show a number to compare."};
+            String[] t = {"Turn on this phone's hotspot and join it on the stereo. The same Wi-Fi for both works too.", "On the stereo open Settings, Connections, PunchPlay Phone. Tap Pair a phone.", "Then tap the button below. Both show a number to compare."};
             for (int i = 0; i < 3; i++) {
                 int n = ui.count(t[i], 29, false, IN - 130);
                 float th = Math.max(104, 40 + n * 40);

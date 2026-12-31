@@ -26,25 +26,25 @@ The figures in these pictures are made up.
 
 ## What it does
 
-- **Home:** petrol gauge with km left, clock, weather with air quality, map, music with mute, phone, Bluetooth, radio, videos and apps, with few and big buttons. A button for petrol pumps shows when petrol is low. Light by day and dark at night, by itself.
-- **Driving:** a speed dial takes the place of the gauge. It turns red and beeps over your limit. Videos, costs and settings stay locked until you stop.
+- **Home:** petrol gauge that goes from green to red with km left, clock, weather with air quality, map, music with mute, phone, Bluetooth, radio, videos and apps, with few and big buttons. A button for petrol pumps shows when petrol is low. Light by day and dark at night, by itself.
+- **Driving:** a speed dial takes the place of the gauge. It goes from green to red at your limit and beeps above it. From 100 km/h an alarm says "Slow down". Videos, costs and settings stay locked until you stop.
 - **Always beside every page:** music buttons, mute, map, phone, Bluetooth and videos. Only the pages for typing use the whole screen.
 - **On your phone too:** a small app for Android phones with petrol, trips, monthly figures and papers. Phone and stereo keep the same data, straight between the two and without internet.
 - **Android Auto:** a button beside Map opens [Open Headunit](https://github.com/andreknieriem/open-headunit) or an app your stereo already has, such as T-Link or ZLink. PunchPlay can install Open Headunit for you.
-- **Good apps:** NewPipe, Metrolist, Auxio, AMARadio and Open Headunit with one tap, from their makers' own GitHub releases. A file is only installed if its SHA-256 and its maker's signature are right.
+- **Good apps:** PipePipe, Metrolist, Auxio, AMARadio and Open Headunit with one tap, from their makers' own GitHub releases. A file is only installed if its SHA-256 and its maker's signature are right.
 - **Petrol:** type any two of litres, price and total, and the third is worked out. Full tank to full tank gives the real km per litre.
 - **Trips and monthly report:** distance, time, petrol and cost, with last month beside it, and charts for mileage and petrol price.
 - **Papers:** PUC, insurance, service and tyre air, with a reminder dot.
 - **Engine:** live values, a one-minute graph and a check-up with fault codes in plain words. It only reads. It never clears a code or changes anything in the car.
 - **Backup:** every day, after each trip and after each refuel, in the folder `PunchPlay` on the stereo. The last 7 days and the first of each of 12 months are kept. A copy and tables for a spreadsheet go to a USB stick.
-- **Also:** a hello when the car starts, a break reminder after 2 hours, and "take your phone" when you switch off.
+- **Also:** a hello with a sweeping speed dial and another line each time the car starts, a break reminder after 2 hours, and "take your phone" when you switch off.
 
 ## Install
 
 1. Download the newest `PunchPlay` APK from [Releases](../../releases/latest) and copy it to a USB stick.
 2. Open it on the stereo with its file manager. Android asks once to allow installs from there.
 3. PunchPlay opens the page **Get ready**. Allow each line, choose PunchPlay as the home screen, and type your odometer.
-4. For your own car picture, put a file named `car.png` with a clear background on the USB stick, then tap Settings, Car photo.
+4. For your own car picture, put a file named `car.png` with a clear background on the USB stick, then tap Settings, My car, Car photo.
 
 ### Song names
 
@@ -52,7 +52,7 @@ In India and some other countries Google Play Protect blocks apps from outside t
 
 ### The phone app
 
-1. On the stereo open Settings, Phone, and scan the code with your phone. Or download `PunchPlay-Phone.apk` from [Releases](../../releases/latest) on the phone.
+1. On the stereo open Settings, Connections, PunchPlay Phone, and scan the code with your phone. Or download `PunchPlay-Phone.apk` from [Releases](../../releases/latest) on the phone.
 2. Turn on the phone's hotspot and join it on the stereo. The same Wi-Fi for both works too.
 3. Tap **Pair a phone** on the stereo and **Pair** in the phone app. Compare the six digits and tap **Same** on both.
 
@@ -64,7 +64,7 @@ Use an ELM327 plug with classic Bluetooth or Wi-Fi, not Bluetooth LE. Pair it in
 
 ## Updates
 
-PunchPlay looks once a day for a new version in this project's newest release and shows it under Settings, Apps and updates. You tap Update, and Android asks before it installs. A file is only used if its size and SHA-256 match the list, and if it is signed with the same key as the app you have.
+PunchPlay looks once a day for a new version in this project's newest release and shows it under Settings, Backup and updates. You tap Update, and Android asks before it installs. A file is only used if its size and SHA-256 match the list, and if it is signed with the same key as the app you have.
 
 ## Privacy
 
@@ -72,7 +72,7 @@ Trips, petrol, papers and check-ups stay on the stereo, and on your phone if you
 
 ## What has been tested
 
-The rules behind the app have 64 tests, and every screen is drawn on a computer to check that all words fit. Phone and stereo have been run together on one computer, over its network. Reading a car has so far been tested only with a pretend plug. Try new versions while parked.
+The rules behind the app have 73 tests, and every screen is drawn on a computer to check that all words fit. Phone and stereo have been run together on one computer, over its network. Reading a car has so far been tested only with a pretend plug. Try new versions while parked.
 
 ## Build it yourself
 
@@ -85,7 +85,7 @@ sdkmanager "platforms;android-36" "build-tools;35.0.0"
 ./build.sh phone   # out/PunchPlay-Phone.apk
 ```
 
-Your own signing key goes in `private/punchplay.p12`, with its password in `private/key-password.txt`. That folder is never uploaded. To use updates from your own account, change it in the app under Settings, Apps and updates.
+Your own signing key goes in `private/punchplay.p12`, with its password in `private/key-password.txt`. That folder is never uploaded. To use updates from your own account, change it in the app under Settings, Backup and updates, PunchPlay updates.
 
 | Folder | What is in it |
 |---|---|

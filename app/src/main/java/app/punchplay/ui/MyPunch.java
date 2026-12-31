@@ -16,13 +16,16 @@ final class MyPunch {
     private final Screens s;
     MyPunch(Screens s) { this.s = s; }
 
-    void enter() {
+    void enter() { enter(0); }
+    /** One of the tabs, behind the PIN if there is one. */
+    void enter(int tab) {
         String pin = s.book().get("pin", "");
-        if (pin.isEmpty() || s.unlocked) { s.open(new Trips()); return; }
+        if (pin.isEmpty() || s.unlocked) { s.open(page(tab)); return; }
         s.open(new Inputs.Number(s, "Your PIN", "", "My Punch is locked. Type the 4 digits you chose in Settings.", "", 4, false, true, n -> {
-            if (String.valueOf((int) n).equals(pin)) { s.unlocked = true; s.open(new Trips()); } else s.m.say("That is not the PIN");
+            if (String.valueOf((int) n).equals(pin)) { s.unlocked = true; s.open(page(tab)); } else s.m.say("That is not the PIN");
         }));
     }
+    private Screens.Page page(int k) { return k == 0 ? new Trips() : k == 1 ? new Petrol() : k == 2 ? new Report(YearMonth.from(s.m.now())) : k == 3 ? new Papers() : s.engine.new Live(); }
 
     /** The tabs at the top. */
     void tabs(int on) {
@@ -32,7 +35,7 @@ final class MyPunch {
         for (int i = 0; i < 5; i++) {
             int k = i;
             float w = (Screens.WIDE - 104 - 48) / 5, x = 128 + i * (w + 12);
-            u.button(n[i], x, 24, w, 76, 30, i == on ? u.c.ink : u.c.panel, i == on ? u.c.bg : u.c.ink, () -> { if (k != on) s.swap(k == 0 ? new Trips() : k == 1 ? new Petrol() : k == 2 ? new Report(YearMonth.from(s.m.now())) : k == 3 ? new Papers() : s.engine.new Live()); });
+            u.button(n[i], x, 24, w, 76, 30, i == on ? u.c.ink : u.c.panel, i == on ? u.c.bg : u.c.ink, () -> { if (k != on) s.swap(page(k)); });
         }
     }
 
@@ -88,7 +91,7 @@ final class MyPunch {
             table(new String[] {"Trip", "Distance", "Time", "Petrol", "Cost"}, new float[] {38, 16, 19, 13, 14}, n, i -> {
                 Book.Trip t = b.trips.get(n - 1 - i);
                 return new String[] {Screens.moment(t.start, s.m.now()), Screens.one(t.km, " km"), Screens.time(t.minutes), Screens.one(litres(t), " L"), Screens.rupees(litres(t) * price())};
-            }, null, s.m.location ? "Your trips show here by themselves after the first drive" : "Allow location in Settings, Get ready, and your trips show here");
+            }, null, s.m.location ? "Your trips show here by themselves after the first drive" : "Allow location in Settings, Start and look, and your trips show here");
         }
     }
 
